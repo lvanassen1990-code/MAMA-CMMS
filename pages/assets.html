@@ -745,6 +745,7 @@
       <button class="drawer-close" onclick="closeDrawer()"><i class="ti ti-x"></i></button>
       <div class="drawer-title" id="drawerTitle">Asset details</div>
       <div style="display:flex;gap:8px;">
+        <button type="button" class="btn primary" id="drawerWoBtn" onclick="woModalOpen(drawerAsset)"><i class="ti ti-clipboard-list"></i> Werkorder aanmaken</button>
         <button type="button" class="btn" id="drawerStatusBtn" onclick="openStatusFromDrawer()"><i class="ti ti-refresh"></i> Status wijzigen</button>
         <button type="button" class="btn" id="drawerEditBtn" onclick="enterEditMode()"><i class="ti ti-pencil"></i> Bewerken</button>
         <button type="button" class="btn primary" id="drawerSaveBtn" style="display:none;" onclick="saveEditedAsset()"><i class="ti ti-check"></i> Opslaan</button>
@@ -802,10 +803,6 @@
       <div class="drawer-tab-pane" id="tabNotes"></div>
     </div>
 
-    <div class="drawer-footer">
-      <button type="button" class="btn" onclick="closeDrawer()"><i class="ti ti-x"></i> Sluiten</button>
-      <button type="button" class="btn primary" onclick="window.location='werkorders.html?nieuw='+drawerAsset.asset_id"><i class="ti ti-clipboard-list"></i> Werkorder aanmaken</button>
-    </div>
   </div>
 </div>
 
@@ -925,6 +922,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../assets/auth.js"></script>
 <script src="../assets/search-select.js"></script>
+<script src="../assets/pm.js"></script>
+<script src="../assets/wo-modal.js"></script>
 <script>
   function toggleNavOnderhoud() {
     const g = document.getElementById('navOnderhoud');
@@ -1738,15 +1737,52 @@
     document.getElementById('statusModalOverlay').classList.remove('open');
   }
 
+  /* ── Notities (append-only, met datum) ── */
+  function escNote(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderNotes() {
+    const a = drawerAsset;
+    const existing = a.notes
+      ? `<div style="font-size:13px;color:var(--text-2);line-height:1.7;white-space:pre-wrap;margin-top:16px;">${escNote(a.notes)}</div>`
+      : `<div class="history-empty"><i class="ti ti-note-off"></i>Geen notities beschikbaar.</div>`;
+    document.getElementById('tabNotes').innerHTML = `
+      <div style="display:flex;gap:8px;align-items:flex-start;">
+        <textarea id="newNoteText" class="form-input" rows="2" style="flex:1;resize:vertical;"
+          placeholder="Nieuwe notitie toevoegen…"></textarea>
+        <button type="button" class="btn primary" id="addNoteBtn" onclick="addNote()">
+          <i class="ti ti-plus"></i> Toevoegen
+        </button>
+      </div>${existing}`;
+  }
+
+  async function addNote() {
+    const ta = document.getElementById('newNoteText');
+    const text = ta.value.trim();
+    if (!text) return;
+    const btn = document.getElementById('addNoteBtn');
+    btn.disabled = true;
+    const line = `[${new Date().toLocaleDateString('nl-NL')}] ${text}`;
+    const notes = drawerAsset.notes ? drawerAsset.notes + '\n' + line : line;
+    const { error } = await sb.from('assets').update({ notes }).eq('asset_id', drawerAsset.asset_id);
+    if (error) { btn.disabled = false; alert('Fout: ' + error.message); return; }
+    drawerAsset.notes = notes;
+    renderNotes();
+  }
+
   async function saveStatus() {
     const btn = document.getElementById('saveStatusBtn');
     btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Opslaan…';
     const newStatus = document.getElementById('statusSelect').value;
     const reden = document.getElementById('statusReden').value.trim();
-    const { error } = await sb.from('assets').update({
-      status: newStatus,
-      notes: reden ? `[${new Date().toLocaleDateString('nl-NL')}] Status → ${newStatus}${reden ? ': ' + reden : ''}` : undefined,
-    }).eq('asset_id', statusAssetId);
+    const upd = { status: newStatus };
+    if (reden) {
+      const oud = (allAssets.find(a => a.asset_id === statusAssetId) || {}).notes;
+      const regel = `[${new Date().toLocaleDateString('nl-NL')}] Status → ${newStatus}: ${reden}`;
+      upd.notes = oud ? oud + '\n' + regel : regel;
+    }
+    const { error } = await sb.from('assets').update(upd).eq('asset_id', statusAssetId);
     btn.disabled = false; btn.innerHTML = '<i class="ti ti-check"></i> Status opslaan';
     if (error) { alert('Fout: ' + error.message); return; }
     closeStatusModal();
@@ -1871,10 +1907,7 @@
       `<div style="text-align:center;padding:32px;color:var(--text-3);"><i class="ti ti-loader" style="animation:spin 1s linear infinite;font-size:20px;"></i></div>`;
     document.getElementById('tabMeters').innerHTML =
       `<div style="text-align:center;padding:32px;color:var(--text-3);"><i class="ti ti-loader" style="animation:spin 1s linear infinite;font-size:20px;"></i></div>`;
-    document.getElementById('tabNotes').innerHTML =
-      asset.notes
-        ? `<p style="font-size:13px;color:var(--text-2);line-height:1.7;">${asset.notes}</p>`
-        : `<div class="history-empty"><i class="ti ti-note-off"></i>Geen notities beschikbaar.</div>`;
+    renderNotes();
 
     document.getElementById('drawerOverlay').classList.add('open');
 
@@ -1968,7 +2001,8 @@
     } catch(e) {
       html = `<div class="history-empty"><i class="ti ti-clipboard-off"></i>Geen onderhoudsplannen beschikbaar.</div>`;
     }
-    document.getElementById('tabPlans').innerHTML = html;
+    const nieuwBtn = `<div style="margin-bottom:10px;"><button type="button" class="btn" onclick="openPlanOverlay(drawerAsset.asset_id)"><i class="ti ti-plus"></i> Onderhoudsplan opstellen</button></div>`;
+    document.getElementById('tabPlans').innerHTML = nieuwBtn + html;
   }
 
   async function loadDrawerParts(assetId) {
@@ -2485,5 +2519,26 @@
   })();
 </script>
 <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+<script>
+  // Onderhoudsplan opstellen zonder de assetpagina te verlaten: het planvenster opent als overlay
+  function openPlanOverlay(assetId) {
+    closePlanOverlay();
+    const f = document.createElement('iframe');
+    f.id = 'planOverlayFrame';
+    f.src = 'onderhoudsplannen.html?embed=1&nieuw=' + encodeURIComponent(assetId);
+    f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:10000;';
+    document.body.appendChild(f);
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePlanOverlay(); });
+  function closePlanOverlay() { document.getElementById('planOverlayFrame')?.remove(); }
+  window.addEventListener('message', e => {
+    const frame = document.getElementById('planOverlayFrame');
+    if (!frame || e.source !== frame.contentWindow || !e.data?.mama) return;
+    if (e.data.mama === 'plan-gesloten' || e.data.mama === 'plan-opgeslagen') {
+      closePlanOverlay();
+      if (drawerAsset) loadDrawerPlans(drawerAsset.asset_id);
+    }
+  });
+</script>
 </body>
 </html>
