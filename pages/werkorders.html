@@ -8,6 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
   <link rel="stylesheet" href="../assets/mama.css" />
+  <script src="../assets/embed.js"></script>
   <style>
     /* ── Content ── */
     .content { padding: 20px 24px 0; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
@@ -60,7 +61,7 @@
     tbody tr.row-afgesloten:hover { opacity: 0.75; background: var(--bg); }
 
     .afgesloten-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: var(--bg); border: 0.5px solid var(--border-strong); font-size: 11px; color: var(--text-3); font-weight: 500; }
-    .drawer-footer .btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+    .drawer-header .btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
     tbody td { padding: 10px 14px; font-size: 12px; vertical-align: middle; }
 
     .wo-number { font-family: monospace; font-size: 11px; color: var(--text-3); }
@@ -100,22 +101,22 @@
     .drawer { position:fixed; top:0; left:220px; right:0; bottom:0; transform:translateX(100%); transition:transform .26s cubic-bezier(.4,0,.2,1); display:flex; flex-direction:column; overflow:hidden; background:var(--surface); border-left:.5px solid var(--border); box-shadow:-8px 0 32px rgba(0,0,0,.1); z-index:50; }
     .drawer-overlay.open .drawer { transform:translateX(0); }
 
-    .drawer-hero { display: flex; flex-shrink: 0; border-bottom: 0.5px solid var(--border); height: 210px; }
+    .drawer-hero { display: flex; flex-shrink: 0; border-bottom: 0.5px solid var(--border); min-height: 150px; max-height: 26vh; }
     .drawer-hero-left { width: 300px; flex-shrink: 0; border-right: 0.5px solid var(--border); display: flex; flex-direction: column; }
-    .drawer-asset-photo { flex: 1; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; min-height: 160px; }
+    .drawer-asset-photo { flex: 1; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; min-height: 90px; }
     .drawer-asset-photo img { width: 100%; height: 100%; object-fit: cover; }
     .drawer-asset-photo i { font-size: 48px; color: var(--text-3); }
     .drawer-asset-info { padding: 12px 16px; border-top: 0.5px solid var(--border); }
     .drawer-asset-name { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
     .drawer-asset-id { font-size: 10px; font-family: monospace; color: var(--text-3); }
 
-    .drawer-hero-right { flex: 1; padding: 14px 20px; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+    .drawer-hero-right { flex: 1; min-width: 0; padding: 10px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
     .drawer-meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 16px; }
     .drawer-field { display: flex; flex-direction: column; gap: 2px; }
     .drawer-label { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.5px; }
     .drawer-value { font-size: 12px; font-weight: 500; }
     .drawer-value.muted { color: var(--text-2); font-weight: 400; }
-    .drawer-notes-box { background: var(--bg); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12px; color: var(--text-2); line-height: 1.5; border: 0.5px solid var(--border); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .drawer-notes-box { background: var(--bg); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12px; color: var(--text-2); line-height: 1.5; border: 0.5px solid var(--border); white-space: pre-wrap; flex-shrink: 0; }
 
     /* Parts in drawer */
     .parts-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
@@ -319,6 +320,8 @@
         <span class="afgesloten-badge" id="afgeslotenBadge" style="display:none;"><i class="ti ti-lock" style="font-size:11px;"></i> Afgesloten</span>
       </div>
       <div style="display:flex;gap:8px;">
+        <button type="button" class="btn primary" id="btnStart" onclick="startKnop()"><i class="ti ti-player-play"></i> Start uitvoering</button>
+        <button type="button" class="btn" id="btnComplete" onclick="markComplete()" style="background:var(--green);color:#fff;border-color:var(--green);"><i class="ti ti-check"></i> Markeer voltooid</button>
         <button type="button" class="btn" id="drawerStatusBtn" onclick="openStatusFromDrawer()"><i class="ti ti-refresh"></i> Status wijzigen</button>
       </div>
     </div>
@@ -354,11 +357,6 @@
       <div class="drawer-tab-pane" id="tabVerloop"></div>
     </div>
 
-    <div class="drawer-footer">
-      <button type="button" class="btn" onclick="closeDrawer()"><i class="ti ti-x"></i> Sluiten</button>
-      <button type="button" class="btn primary" onclick="markInProgress()"><i class="ti ti-player-play"></i> Start uitvoering</button>
-      <button type="button" class="btn" id="btnComplete" onclick="markComplete()" style="background:var(--green);color:#fff;border-color:var(--green);"><i class="ti ti-check"></i> Markeer voltooid</button>
-    </div>
   </div>
 </div>
 
@@ -450,7 +448,29 @@
   </div>
 </div>
 
-<!-- Modal: Status wijzigen -->
+<!-- Modal: Onderdeel toevoegen aan bestaande werkorder -->
+<div class="modal-overlay" id="partAddOverlay" onclick="if(event.target===this)closePartAdd()">
+  <div class="modal" style="width:460px;">
+    <div class="modal-header">
+      <div class="modal-title">Onderdeel uit magazijn toevoegen</div>
+      <button class="modal-close" onclick="closePartAdd()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <input class="form-input" id="partAddZoek" placeholder="Zoek op naam of nummer…" oninput="renderPartAdd()" style="margin-bottom:6px;" />
+      <div class="parts-picker"><div class="parts-dropdown" id="partAddLijst" style="max-height:220px;"></div></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;">
+        <label for="partAddQty">Aantal</label>
+        <input type="number" class="form-input" id="partAddQty" value="1" min="0.01" step="0.01" style="width:90px;" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closePartAdd()">Annuleren</button>
+      <button class="btn primary" onclick="savePartAdd()"><i class="ti ti-plus"></i> Toevoegen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Werkinstructie toevoegen -->
 <div class="modal-overlay" id="wiAddOverlay" onclick="if(event.target===this)closeWiAdd()">
   <div class="modal" style="width:440px;">
     <div class="modal-header">
@@ -465,6 +485,55 @@
     <div class="modal-footer">
       <button class="btn" onclick="closeWiAdd()">Annuleren</button>
       <button class="btn primary" id="wiAddBtn" onclick="saveWiAdd()"><i class="ti ti-plus"></i> Toevoegen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="deadlineModalOverlay" onclick="if(event.target===this)closeDeadlineModal()">
+  <div class="modal" style="width:400px;">
+    <div class="modal-header">
+      <div class="modal-title">Deadline aanpassen</div>
+      <button class="modal-close" onclick="closeDeadlineModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--text-2);margin-bottom:12px;">Werkorder: <strong id="deadlineWoNum"></strong></p>
+      <div class="form-field full">
+        <label class="form-label">Deadline</label>
+        <input type="date" class="form-input" id="deadlineDatum">
+      </div>
+      <div class="form-field full" style="margin-top:8px;">
+        <label class="form-label">Reden van aanpassing</label>
+        <input type="text" class="form-input" id="deadlineReden" placeholder="Optioneel, bijv. wacht op onderdeel">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeDeadlineModal()">Annuleren</button>
+      <button type="button" class="btn primary" id="saveDeadlineBtn" onclick="saveDeadline()"><i class="ti ti-check"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="startModalOverlay" onclick="if(event.target===this)closeStartModal()">
+  <div class="modal" style="width:400px;">
+    <div class="modal-header">
+      <div class="modal-title">Starttijd aanpassen</div>
+      <button class="modal-close" onclick="closeStartModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--text-2);margin-bottom:12px;">Werkorder: <strong id="startWoNum"></strong></p>
+      <div class="form-field full">
+        <label class="form-label">Start uitvoering (datum en tijd)</label>
+        <input type="datetime-local" class="form-input" id="startDatumTijd">
+      </div>
+      <div class="form-field full" style="margin-top:8px;">
+        <label class="form-label">Reden van aanpassing</label>
+        <input type="text" class="form-input" id="startReden" placeholder="Optioneel, bijv. vergeten te registreren">
+      </div>
+      <div id="startFout" style="display:none;font-size:12px;color:var(--red-text);margin-top:8px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeStartModal()">Annuleren</button>
+      <button type="button" class="btn primary" id="saveStartBtn" onclick="saveStartTijd()"><i class="ti ti-check"></i> Opslaan</button>
     </div>
   </div>
 </div>
@@ -639,9 +708,8 @@
     document.getElementById('kpiLate').textContent       = late;
     document.getElementById('kpiUnassigned').textContent = unassigned;
     document.getElementById('topbarSub').textContent = `${data.length} werkorders geladen`;
-    const badge = document.getElementById('sidebarBadge');
-    badge.textContent = late || '';
-    badge.style.display = late ? '' : 'none';
+    const badge = document.getElementById('woBadge');
+    if (badge) { badge.textContent = late || ''; badge.style.display = late ? '' : 'none'; }
   }
 
   function renderTable(data) {
@@ -657,15 +725,15 @@
       const created = new Date(w.created_at).toLocaleDateString('nl-NL', { day:'numeric', month:'short' });
       const isAfgesloten = w.status === 'Voltooid' || w.status === 'Geannuleerd';
       return `<tr class="clickable-row${isAfgesloten ? ' row-afgesloten' : ''}" data-woid="${w.id}">
-        <td class="wo-number">${isAfgesloten ? '<i class="ti ti-lock" style="font-size:10px;color:var(--text-3);margin-right:4px;"></i>' : ''}${w.wo_number}</td>
+        <td class="wo-number">${isAfgesloten ? '<i class="ti ti-lock" style="font-size:10px;color:var(--text-3);margin-right:4px;"></i>' : ''}${escHtml(w.wo_number)}</td>
         <td>
-          <div class="wo-desc">${w.description}</div>
-          ${asset ? `<div class="wo-asset"><i class="ti ti-building-factory-2" style="font-size:10px;"></i> ${asset.name} · ${asset.asset_id}</div>` : ''}
+          <div class="wo-desc">${escHtml(cleanDesc(w.description))}</div>
+          ${asset ? `<div class="wo-asset"><i class="ti ti-building-factory-2" style="font-size:10px;"></i> ${escHtml(asset.name)} · ${escHtml(asset.asset_id)}</div>` : ''}
         </td>
-        <td><span style="font-size:11px;color:var(--text-2);">${w.wo_type||'—'}</span></td>
+        <td><span style="font-size:11px;color:var(--text-2);">${escHtml(w.wo_type)||'—'}</span></td>
         <td>${prioBadge(w.priority)}</td>
         <td>${statusBadge(w.status)}</td>
-        <td style="font-size:12px;">${w.assigned_to||'—'}</td>
+        <td style="font-size:12px;">${escHtml(w.assigned_to)||'—'}</td>
         <td><span class="${dc}">${dt}</span></td>
         <td style="font-size:11px;color:var(--text-3);">${created}</td>
         <td>${isAfgesloten ? '' : `<button type="button" class="action-btn" onclick="event.stopPropagation();openStatusModal(event,'${w.id}')"><i class="ti ti-refresh" style="font-size:12px;"></i> Status</button>`}</td>
@@ -884,7 +952,7 @@
   function populateAssetSelect() {
     const sel = document.getElementById('fAsset');
     sel.innerHTML = '<option value="">— Geen asset —</option>' +
-      allAssets.map(a => `<option value="${a.asset_id}">${a.name} (${a.asset_id})</option>`).join('');
+      allAssets.map(a => `<option value="${escHtml(a.asset_id)}">${escHtml(a.name)} (${escHtml(a.asset_id)})</option>`).join('');
     enhanceSearchSelect('fAsset', 'Zoek asset...');
   }
 
@@ -910,7 +978,7 @@
     // Asset foto links
     const photoEl = document.getElementById('drawerAssetPhoto');
     if (asset?.photo_url) {
-      photoEl.innerHTML = `<img src="${asset.photo_url}" alt="${asset.name}" onerror="this.parentElement.innerHTML='<i class=\'ti ${icon}\'></i>'" />`;
+      photoEl.innerHTML = `<img src="${asset.photo_url}" alt="${escHtml(asset.name)}" onerror="this.parentElement.innerHTML='<i class=\'ti ${icon}\'></i>'" />`;
     } else {
       photoEl.innerHTML = `<i class="ti ${icon}"></i>`;
     }
@@ -924,7 +992,7 @@
       <div class="drawer-meta-grid">
         <div class="drawer-field">
           <div class="drawer-label">WO Nummer</div>
-          <div class="drawer-value" style="font-family:monospace;">${wo.wo_number}</div>
+          <div class="drawer-value" style="font-family:monospace;">${escHtml(wo.wo_number)}</div>
         </div>
         <div class="drawer-field">
           <div class="drawer-label">Status</div>
@@ -936,23 +1004,27 @@
         </div>
         <div class="drawer-field">
           <div class="drawer-label">Type</div>
-          <div class="drawer-value muted">${wo.wo_type || '—'}</div>
+          <div class="drawer-value muted">${escHtml(wo.wo_type) || '—'}</div>
         </div>
         <div class="drawer-field">
           <div class="drawer-label">Toegewezen aan</div>
-          <div class="drawer-value muted">${wo.assigned_to || '—'}</div>
+          <div class="drawer-value muted">${escHtml(wo.assigned_to) || '—'}</div>
         </div>
         <div class="drawer-field">
           <div class="drawer-label">Deadline</div>
-          <div class="drawer-value ${dc}">${dt}</div>
+          <div class="drawer-value ${dc}">${dt}${wo.status !== 'Voltooid' && wo.status !== 'Geannuleerd' ? ` <button type="button" class="btn" style="padding:1px 6px;font-size:11px;margin-left:6px;" onclick="openDeadlineModal()" title="Deadline aanpassen"><i class="ti ti-pencil"></i></button>` : ''}</div>
         </div>
         <div class="drawer-field">
           <div class="drawer-label">Aangemaakt op</div>
           <div class="drawer-value muted">${created}</div>
         </div>
       </div>
+      <div class="drawer-field" style="grid-column:1/-1;">
+        <div class="drawer-label">Wat moet er gebeuren</div>
+        <div class="drawer-value" style="white-space:pre-wrap;font-size:14px;line-height:1.5;">${escHtml(cleanDesc(wo.description)) || '—'}</div>
+      </div>
       ${wo.parent_wo_id ? `<div><button type="button" class="parent-wo-badge" id="parentWoBadge" onclick="navigateToParent()"><i class="ti ti-arrow-up"></i> Laden…</button></div>` : ''}
-      ${filteredNotes(wo) ? `<div class="drawer-notes-box">${filteredNotes(wo)}</div>` : ''}`;
+      ${filteredNotes(wo) ? `<div class="drawer-notes-box">${escHtml(filteredNotes(wo))}</div>` : ''}`;
 
     // Laad parent WO badge async
     if (wo.parent_wo_id) {
@@ -960,7 +1032,7 @@
         const badge = document.getElementById('parentWoBadge');
         if (badge && p) {
           badge._parentId = p.id;
-          badge.innerHTML = `<i class="ti ti-arrow-up"></i> Vervolg op ${p.wo_number} — ${p.description}`;
+          badge.innerHTML = `<i class="ti ti-arrow-up"></i> Vervolg op ${escHtml(p.wo_number)} — ${escHtml(cleanDesc(p.description))}`;
         }
       });
     }
@@ -971,7 +1043,7 @@
 
     // Notities tab
     document.getElementById('tabNotes').innerHTML = wo.notes
-      ? `<p style="font-size:13px;color:var(--text-2);line-height:1.7;">${wo.notes}</p>`
+      ? `<p style="font-size:13px;color:var(--text-2);line-height:1.7;">${escHtml(wo.notes)}</p>`
       : `<p style="font-size:12px;color:var(--text-3);text-align:center;padding:32px 0;">Geen notities.</p>`;
 
     // Afgesloten-badge en knoppen blokkeren zonder layout te verschuiven
@@ -981,8 +1053,23 @@
     document.getElementById('drawerStatusBtn').style.opacity        = isAfgeslotenWO ? '0.35' : '';
     document.getElementById('btnComplete').disabled                  = isAfgeslotenWO;
     document.getElementById('btnComplete').style.opacity            = isAfgeslotenWO ? '0.35' : '';
-    const btnStart = document.querySelector('.drawer-footer .btn.primary');
-    if (btnStart) { btnStart.disabled = isAfgeslotenWO; btnStart.style.opacity = isAfgeslotenWO ? '0.35' : ''; }
+    const btnStart = document.getElementById('btnStart');
+    if (btnStart) {
+      const bezig = wo.status === 'In uitvoering';
+      btnStart.disabled = isAfgeslotenWO;
+      btnStart.style.opacity = isAfgeslotenWO ? '0.35' : '';
+      btnStart.title = bezig ? 'Klik om de starttijd aan te passen' : '';
+      if (bezig) {
+        const sinds = wo.started_at ? ' sinds ' + new Date(wo.started_at).toLocaleString('nl-NL', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+        btnStart.innerHTML = `<i class="ti ti-pencil"></i> In uitvoering${sinds}`;
+        btnStart.style.background = 'var(--amber-bg, #fef3c7)';
+        btnStart.style.color = 'var(--amber-text, #92400e)';
+        btnStart.style.borderColor = 'var(--amber, #f59e0b)';
+      } else {
+        btnStart.innerHTML = '<i class="ti ti-player-play"></i> Start uitvoering';
+        btnStart.style.background = btnStart.style.color = btnStart.style.borderColor = '';
+      }
+    }
 
     // Onthoud actieve tab als drawer al open is, anders terug naar Activiteit
     const drawerAlOpen = document.getElementById('drawerOverlay').classList.contains('open');
@@ -1016,29 +1103,45 @@
     const pane = document.getElementById('tabVerloop');
     pane.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text-3);">Laden…</div>';
 
-    const [parentRes, childrenRes, storingRes] = await Promise.all([
-      wo.parent_wo_id
-        ? sb.from('werkorders').select('id,wo_number,description,status,completed_at,completed_by').eq('id', wo.parent_wo_id).single()
-        : Promise.resolve({ data: null }),
-      sb.from('werkorders').select('id,wo_number,description,status,created_at').eq('parent_wo_id', wo.id),
-      sb.from('storingen').select('id,storing_number,description,status').eq('wo_id', wo.id).maybeSingle(),
-    ]);
-    const parent    = parentRes.data;
-    const children  = childrenRes.data || [];
-    const storing   = storingRes.data || null;
+    const cols = 'id,wo_number,description,status,created_at,started_at,completed_at,completed_by,parent_wo_id';
+
+    // Hele keten omhoog (voorouders) en omlaag (vervolgen) doorlopen
+    const ancestors = [];
+    const seen = new Set([wo.id]);
+    let up = wo.parent_wo_id;
+    while (up && !seen.has(up) && ancestors.length < 50) {
+      const { data: a } = await sb.from('werkorders').select(cols).eq('id', up).single();
+      if (!a) break;
+      seen.add(a.id);
+      ancestors.unshift(a);
+      up = a.parent_wo_id;
+    }
+    const descendants = [];
+    let level = [wo.id];
+    while (level.length && descendants.length < 100) {
+      const { data: kids } = await sb.from('werkorders').select(cols).in('parent_wo_id', level).order('wo_number', { ascending: true });
+      level = [];
+      (kids || []).forEach(k => { if (!seen.has(k.id)) { seen.add(k.id); descendants.push(k); level.push(k.id); } });
+    }
+
+    const parent   = ancestors[ancestors.length - 1] || null;               // directe vorige WO (tijdlijn)
+    const children = descendants.filter(d => d.parent_wo_id === wo.id);     // directe vervolgen (tijdlijn)
+    const root = ancestors[0] || wo;
+    const { data: storing } = await sb.from('storingen').select('id,storing_number,description,status').eq('wo_id', root.id).maybeSingle();
 
     // ── Keten ──
     const ketenItems = [];
     if (storing) ketenItems.push({ type: 'storing', storing });
-    if (parent)  ketenItems.push({ type: 'parent',  wo: parent });
+    ancestors.forEach(a => ketenItems.push({ type: 'parent', wo: a }));
     ketenItems.push({ type: 'current', wo });
-    children.forEach(c => ketenItems.push({ type: 'child', wo: c }));
+    descendants.forEach(c => ketenItems.push({ type: 'child', wo: c }));
 
     const ketenHTML = ketenItems.map((item, i) => {
       const arrow = i < ketenItems.length - 1 ? '<div class="verloop-arrow">→</div>' : '';
       if (item.type === 'storing') {
         const s = item.storing;
-        const desc = s.description.length > 28 ? s.description.slice(0,28)+'…' : s.description;
+        const sd = cleanDesc(s.description);
+        const desc = sd.length > 28 ? sd.slice(0,28)+'…' : sd;
         return `<div style="display:flex;align-items:center;gap:4px;">
           <div class="verloop-node">
             <a href="storingen.html?storing=${s.id}" class="verloop-node-btn" style="text-decoration:none;border-color:var(--red);color:var(--red-text);background:var(--red-bg);"><i class="ti ti-alert-triangle" style="font-size:13px;"></i>${escHtml(s.storing_number)}</a>
@@ -1048,14 +1151,14 @@
         </div>`;
       }
       const isCurrent = item.type === 'current';
-      const label = item.type === 'parent' ? 'Vorige WO' : item.type === 'child' ? 'Vervolg' : 'Huidig';
+      const label = item.type === 'parent' ? 'Eerder' : item.type === 'child' ? 'Vervolg' : 'Huidig';
       const btn = isCurrent
-        ? `<button class="verloop-node-btn current" disabled><i class="ti ti-clipboard-list" style="font-size:13px;"></i>${item.wo.wo_number}</button>`
-        : `<button class="verloop-node-btn" onclick="openDrawer('${item.wo.id}')"><i class="ti ti-clipboard-list" style="font-size:13px;"></i>${item.wo.wo_number}</button>`;
+        ? `<button class="verloop-node-btn current" disabled><i class="ti ti-clipboard-list" style="font-size:13px;"></i>${escHtml(item.wo.wo_number)}</button>`
+        : `<button class="verloop-node-btn" onclick="openDrawer('${item.wo.id}')"><i class="ti ti-clipboard-list" style="font-size:13px;"></i>${escHtml(item.wo.wo_number)}</button>`;
       return `<div style="display:flex;align-items:center;gap:4px;">
         <div class="verloop-node">
           ${btn}
-          <span class="verloop-node-label">${label} · ${item.wo.description.length > 28 ? item.wo.description.slice(0,28)+'…' : item.wo.description}</span>
+          <span class="verloop-node-label">${label} · ${(() => { const d = cleanDesc(item.wo.description); return escHtml(d.length > 28 ? d.slice(0,28)+'…' : d); })()}</span>
         </div>
         ${arrow}
       </div>`;
@@ -1079,6 +1182,16 @@
         title: `Vervolg op ${parent.wo_number}`,
         time: parent.completed_at ? `Vorige WO afgesloten op ${new Date(parent.completed_at).toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' })}` : '',
         sub: parent.completed_by ? `Door ${parent.completed_by}` : null,
+      });
+    }
+
+    // Uitvoering gestart
+    if (wo.started_at) {
+      events.push({
+        color: 'var(--amber)',
+        title: 'Uitvoering gestart',
+        time: new Date(wo.started_at).toLocaleString('nl-NL'),
+        sub: null,
       });
     }
 
@@ -1116,7 +1229,7 @@
         color: 'var(--blue)',
         title: `Vervolgwerkorder aangemaakt: ${c.wo_number}`,
         time: new Date(c.created_at).toLocaleString('nl-NL'),
-        sub: c.description,
+        sub: cleanDesc(c.description),
       });
     });
 
@@ -1124,9 +1237,9 @@
       <div class="verloop-event">
         <div class="verloop-dot" style="background:${ev.color};box-shadow:0 0 0 1.5px ${ev.color};"></div>
         <div class="verloop-event-body">
-          <div class="verloop-event-title">${ev.title}</div>
+          <div class="verloop-event-title">${escHtml(ev.title)}</div>
           ${ev.time ? `<div class="verloop-event-time">${ev.time}</div>` : ''}
-          ${ev.sub ? `<div class="verloop-event-sub">${ev.sub}</div>` : ''}
+          ${ev.sub ? `<div class="verloop-event-sub">${escHtml(ev.sub)}</div>` : ''}
         </div>
       </div>`).join('');
 
@@ -1168,6 +1281,8 @@
       aangemaakt:                 { color: 'var(--text-3)',      icon: 'ti-plus',         label: 'Werkorder aangemaakt' },
       status_gewijzigd:           { color: 'var(--amber)',       icon: 'ti-refresh',      label: 'Status gewijzigd' },
       gestart:                    { color: 'var(--amber)',       icon: 'ti-player-play',  label: 'Uitvoering gestart' },
+      deadline_gewijzigd:         { color: 'var(--blue)',        icon: 'ti-calendar-event', label: 'Deadline aangepast' },
+      starttijd_gewijzigd:        { color: 'var(--amber)',       icon: 'ti-pencil',       label: 'Starttijd aangepast' },
       afgerond:                   { color: 'var(--green)',       icon: 'ti-circle-check', label: 'Werkorder afgesloten' },
       vervolgwerkorder_aangemaakt:{ color: 'var(--blue)',        icon: 'ti-clipboard-plus','label': 'Vervolgwerkorder aangemaakt' },
       werkinstructie_toegevoegd:  { color: 'var(--blue)',        icon: 'ti-list-check',   label: 'Werkinstructie toegevoegd' },
@@ -1217,9 +1332,9 @@
       <div class="verloop-event">
         <div class="verloop-dot" style="background:${ev.color};box-shadow:0 0 0 1.5px ${ev.color};"></div>
         <div class="verloop-event-body">
-          <div class="verloop-event-title">${ev.title}</div>
+          <div class="verloop-event-title">${escHtml(ev.title)}</div>
           ${ev.time ? `<div class="verloop-event-time">${ev.time}</div>` : ''}
-          ${ev.sub  ? `<div class="verloop-event-sub">${ev.sub}</div>`  : ''}
+          ${ev.sub  ? `<div class="verloop-event-sub">${escHtml(ev.sub)}</div>`  : ''}
         </div>
       </div>`).join('');
   }
@@ -1248,8 +1363,8 @@
         ? `Verbruikt: ${wp.qty_used} ${p?.unit||'stuk'}`
         : `Gereserveerd: ${wp.qty_reserved} ${p?.unit||'stuk'}`;
       return `<div class="parts-row">
-        <div class="parts-num">${p?.part_number||'—'}</div>
-        <div class="parts-name">${p?.name||'—'}</div>
+        <div class="parts-num">${escHtml(p?.part_number)||'—'}</div>
+        <div class="parts-name">${escHtml(p?.name)||'—'}</div>
         <div class="parts-qty">${qty}</div>
         <div class="parts-status"><span class="badge ${statusCls}">${wp.status}</span></div>
         ${wp.status === 'Gereserveerd' ? `<button type="button" class="btn" style="padding:3px 8px;font-size:11px;" onclick="afboekenPart('${wp.id}','${p?.unit||'stuk'}',${wp.qty_reserved})"><i class="ti ti-arrow-down-circle"></i> Afboeken</button>` : ''}
@@ -1272,19 +1387,131 @@
     if (!qty || qty <= 0) return;
     const { error } = await sb.from('werkorder_parts').update({ qty_used: qty, status: 'Afigeboekt' }).eq('id', wpId);
     if (error) { alert('Fout: ' + error.message); return; }
+    // Voorraad verlagen met het verbruik
+    const { data: wp } = await sb.from('werkorder_parts').select('part_id').eq('id', wpId).single();
+    if (wp?.part_id) {
+      const { data: pt } = await sb.from('parts').select('stock_qty').eq('id', wp.part_id).single();
+      if (pt) await sb.from('parts').update({ stock_qty: Math.max(0, (pt.stock_qty || 0) - qty) }).eq('id', wp.part_id);
+      allParts = [];
+    }
     if (drawerWO) loadDrawerParts(drawerWO.id);
   }
 
-  function openPartsModalForDrawer() { alert('Voeg onderdelen toe via "Nieuwe werkorder" bij aanmaken, of via de Onderdelen pagina.'); }
+  let partAddKeuze = null;
+  async function openPartsModalForDrawer() {
+    if (!drawerWO) return;
+    partAddKeuze = null;
+    document.getElementById('partAddZoek').value = '';
+    document.getElementById('partAddQty').value = 1;
+    document.getElementById('partAddOverlay').classList.add('open');
+    if (!allParts.length) {
+      const { data } = await sb.from('parts').select('id,part_number,name,unit,stock_qty,min_stock').order('part_number', { ascending: true });
+      allParts = data || [];
+    }
+    renderPartAdd();
+  }
+  function closePartAdd() { document.getElementById('partAddOverlay').classList.remove('open'); }
+  function renderPartAdd() {
+    const q = document.getElementById('partAddZoek').value.toLowerCase();
+    const lijst = allParts.filter(p => `${p.part_number} ${p.name}`.toLowerCase().includes(q)).slice(0, 50);
+    document.getElementById('partAddLijst').innerHTML = lijst.length ? lijst.map(p => {
+      const leeg = p.stock_qty <= 0;
+      const kleur = leeg ? 'var(--red-text)' : p.stock_qty < p.min_stock ? 'var(--amber-text)' : 'var(--text-3)';
+      return `<div class="parts-dropdown-item" style="${partAddKeuze===p.id?'background:var(--bg);font-weight:600;':''}" onclick="kiesPartAdd('${p.id}')">
+        <span><span class="pd-name">${escHtml(p.name)}</span> <span style="font-family:monospace;font-size:10px;color:var(--text-3);">${escHtml(p.part_number)}</span></span>
+        <span class="pd-stock" style="color:${kleur};">${leeg ? 'Leeg' : p.stock_qty + ' ' + (p.unit||'stuk')}</span>
+      </div>`;
+    }).join('') : '<div style="padding:12px;font-size:12px;color:var(--text-3);">Geen onderdelen gevonden</div>';
+  }
+  function kiesPartAdd(id) { partAddKeuze = id; renderPartAdd(); }
+  async function savePartAdd() {
+    const qty = parseFloat(document.getElementById('partAddQty').value);
+    if (!partAddKeuze) { alert('Kies eerst een onderdeel.'); return; }
+    if (!qty || qty <= 0) { alert('Voer een geldige hoeveelheid in.'); return; }
+    const { error } = await sb.from('werkorder_parts').insert({
+      wo_id: drawerWO.id, part_id: partAddKeuze, qty_reserved: qty, qty_used: 0, status: 'Gereserveerd'
+    });
+    if (error) { alert('Fout: ' + error.message); return; }
+    closePartAdd();
+    loadDrawerParts(drawerWO.id);
+  }
+
+  function openDeadlineModal() {
+    if (!drawerWO) return;
+    document.getElementById('deadlineWoNum').textContent = drawerWO.wo_number;
+    document.getElementById('deadlineDatum').value = drawerWO.due_date || '';
+    document.getElementById('deadlineReden').value = '';
+    document.getElementById('deadlineModalOverlay').classList.add('open');
+  }
+  function closeDeadlineModal() { document.getElementById('deadlineModalOverlay').classList.remove('open'); }
+
+  async function saveDeadline() {
+    const nieuw = document.getElementById('deadlineDatum').value || null;
+    const oud = drawerWO.due_date || null;
+    if (nieuw === oud) { closeDeadlineModal(); return; }
+    const reden = document.getElementById('deadlineReden').value.trim();
+    const fmt = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' }) : 'geen deadline';
+    const btn = document.getElementById('saveDeadlineBtn');
+    btn.disabled = true;
+    const { error } = await sb.from('werkorders').update({ due_date: nieuw }).eq('id', drawerWO.id);
+    btn.disabled = false;
+    if (error) { alert('Fout: ' + error.message); return; }
+    await logActivity(drawerWO.id, 'deadline_gewijzigd', { notitie: `Deadline gewijzigd van ${fmt(oud)} naar ${fmt(nieuw)}${reden ? ' — ' + reden : ''}` });
+    closeDeadlineModal();
+    const id = drawerWO.id;
+    await loadData();
+    openDrawer(id);
+  }
+
+  function startKnop() {
+    if (!drawerWO) return;
+    if (drawerWO.status !== 'In uitvoering') { markInProgress(); return; }
+    const d = drawerWO.started_at ? new Date(drawerWO.started_at) : new Date();
+    const lokaal = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    document.getElementById('startWoNum').textContent = drawerWO.wo_number;
+    document.getElementById('startDatumTijd').value = lokaal;
+    document.getElementById('startReden').value = '';
+    document.getElementById('startFout').style.display = 'none';
+    document.getElementById('startModalOverlay').classList.add('open');
+  }
+  function closeStartModal() { document.getElementById('startModalOverlay').classList.remove('open'); }
+
+  async function saveStartTijd() {
+    const fout = document.getElementById('startFout');
+    const waarde = document.getElementById('startDatumTijd').value;
+    const nieuw = waarde ? new Date(waarde) : null;
+    if (!nieuw || isNaN(nieuw)) { fout.textContent = 'Vul een geldige datum en tijd in.'; fout.style.display = 'block'; return; }
+    if (nieuw > new Date()) { fout.textContent = 'De starttijd kan niet in de toekomst liggen.'; fout.style.display = 'block'; return; }
+    if (nieuw < new Date(drawerWO.created_at)) { fout.textContent = 'De starttijd kan niet vóór het aanmaken van de werkorder liggen.'; fout.style.display = 'block'; return; }
+    const fmt = d => d ? new Date(d).toLocaleString('nl-NL') : 'niet vastgelegd';
+    const reden = document.getElementById('startReden').value.trim();
+    const btn = document.getElementById('saveStartBtn');
+    btn.disabled = true;
+    const { error } = await sb.from('werkorders').update({ started_at: nieuw.toISOString() }).eq('id', drawerWO.id);
+    btn.disabled = false;
+    if (error) { fout.textContent = 'Fout: ' + error.message; fout.style.display = 'block'; return; }
+    await logActivity(drawerWO.id, 'starttijd_gewijzigd', {
+      notitie: `Starttijd gewijzigd van ${fmt(drawerWO.started_at)} naar ${fmt(nieuw)}${reden ? ' — ' + reden : ''}`
+    });
+    closeStartModal();
+    const id = drawerWO.id;
+    await loadData();
+    openDrawer(id);
+  }
 
   async function markInProgress() {
     if (!drawerWO || drawerWO.status === 'In uitvoering') return;
     const oldStatus = drawerWO.status;
-    await sb.from('werkorders').update({ status: 'In uitvoering' }).eq('id', drawerWO.id);
+    const startPayload = { status: 'In uitvoering' };
+    if (!drawerWO.started_at) startPayload.started_at = new Date().toISOString();  // alleen eerste start vastleggen
+    await sb.from('werkorders').update(startPayload).eq('id', drawerWO.id);
     await logActivity(drawerWO.id, 'gestart', { old_status: oldStatus, new_status: 'In uitvoering' });
     await loadData();
     openDrawer(drawerWO.id);
   }
+
+  // Oude vervolg-WO's hebben 'Vervolg: Vervolg: ...' in de tekst; alleen bij weergave weghalen (opgeslagen data blijft ongewijzigd)
+  function cleanDesc(t) { return (t || '').replace(/^(\s*Vervolg:\s*)+/i, ''); }
 
   function markComplete() {
     if (!drawerWO) return;
@@ -1294,7 +1521,9 @@
     document.getElementById('afrondDoor').value = '';
     document.getElementById('afrondVervolgToggle').checked = false;
     document.getElementById('vervolgBlok').style.display = 'none';
-    document.getElementById('vervolgDesc').value = `Vervolg: ${drawerWO.description}`;
+    const vd = document.getElementById('vervolgDesc');
+    vd.value = '';
+    vd.placeholder = cleanDesc(drawerWO.description);
     document.getElementById('vervolgPrio').value = 'Normaal';
     document.getElementById('vervolgDue').value = '';
     document.getElementById('vervolgAssigned').value = '';
@@ -1384,7 +1613,8 @@
     // Vervolgwerkorder aanmaken indien gewenst
     let vervolgWoNum = null;
     if (document.getElementById('afrondVervolgToggle').checked) {
-      const vervolgDesc = document.getElementById('vervolgDesc').value.trim();
+      const vervolgEl = document.getElementById('vervolgDesc');
+      const vervolgDesc = vervolgEl.value.trim() || vervolgEl.placeholder.trim();
       if (vervolgDesc) {
         // MAX WO-nummer ophalen
         const { data: last } = await sb.from('werkorders').select('wo_number').order('created_at', { ascending: false }).limit(1);
@@ -1477,6 +1707,7 @@
     const notitie = document.getElementById('statusNote').value.trim() || null;
     const payload = { status: newStatus };
     if (newStatus === 'Voltooid') payload.completed_at = new Date().toISOString();
+    if (newStatus === 'In uitvoering' && oldWo && !oldWo.started_at) payload.started_at = new Date().toISOString();
     const { error } = await sb.from('werkorders').update(payload).eq('id', statusWoId);
     btn.disabled = false; btn.innerHTML = '<i class="ti ti-check"></i> Opslaan';
     if (error) { alert('Fout: ' + error.message); return; }
@@ -1633,7 +1864,7 @@
       const st = p.stock_qty <= 0 ? 'Leeg' : p.stock_qty < p.min_stock ? 'Laag' : `${p.stock_qty} ${p.unit||'stuk'}`;
       const stColor = p.stock_qty <= 0 ? 'var(--red-text)' : p.stock_qty < p.min_stock ? 'var(--amber-text)' : 'var(--text-3)';
       return `<div class="parts-dropdown-item" onclick="addPartToModal('${p.id}')">
-        <span><span class="pd-name">${p.name}</span> <span style="font-family:monospace;font-size:10px;color:var(--text-3);">${p.part_number}</span></span>
+        <span><span class="pd-name">${escHtml(p.name)}</span> <span style="font-family:monospace;font-size:10px;color:var(--text-3);">${escHtml(p.part_number)}</span></span>
         <span class="pd-stock" style="color:${stColor};">${st}</span>
       </div>`;
     }).join('');
@@ -1654,8 +1885,8 @@
     list.innerHTML = pendingParts.map((pp, i) => `
       <div class="modal-part-row">
         <div style="flex:1;">
-          <div class="mp-name">${pp.part.name}</div>
-          <div class="mp-num">${pp.part.part_number}</div>
+          <div class="mp-name">${escHtml(pp.part.name)}</div>
+          <div class="mp-num">${escHtml(pp.part.part_number)}</div>
         </div>
         <input type="number" class="mp-qty" value="${pp.qty}" min="0.01" step="0.01" onchange="updatePartQty(${i}, this.value)" />
         <span class="mp-unit">${pp.part.unit||'stuk'}</span>
@@ -1811,13 +2042,13 @@
           <input type="checkbox" ${t.voltooid ? 'checked' : ''} ${isAfgesloten ? 'disabled' : ''}
             style="width:18px;height:18px;cursor:pointer;flex-shrink:0;"
             onchange="toggleTaak('${t.id}', this.checked)" />
-          <span style="font-size:13px;${t.voltooid ? 'text-decoration:line-through;color:var(--text-3);' : ''}">${t.omschrijving}</span>
+          <span style="font-size:13px;${t.voltooid ? 'text-decoration:line-through;color:var(--text-3);' : ''}">${escHtml(t.omschrijving)}</span>
         </div>
         ${t.meter_naam ? (() => {
           const asset = allAssets.find(a => a.asset_id === drawerWO.asset_id);
           const assetLabel = asset ? ` — ${asset.name} (${asset.asset_id})` : '';
           return `<div style="display:flex;align-items:center;gap:8px;margin-top:8px;padding-left:30px;">
-            <span style="font-size:11px;background:var(--blue-bg);color:var(--blue-text);padding:2px 8px;border-radius:3px;flex-shrink:0;white-space:nowrap;"><i class="ti ti-gauge"></i> ${t.meter_naam}${assetLabel}</span>
+            <span style="font-size:11px;background:var(--blue-bg);color:var(--blue-text);padding:2px 8px;border-radius:3px;flex-shrink:0;white-space:nowrap;"><i class="ti ti-gauge"></i> ${escHtml(t.meter_naam)}${escHtml(assetLabel)}</span>
             <input type="number" class="form-input" style="max-width:160px;font-size:12px;" ${isAfgesloten ? 'disabled' : ''}
               value="${t.meter_waarde ?? ''}" placeholder="Aflezing invoeren…"
               onchange="saveTaakMeterWaarde('${t.id}', this.value)" />
@@ -1900,8 +2131,7 @@
     if (woId) openDrawer(woId);
     if (params.get('filter') === 'verlopen') setVerlopenFilter(true);
     if (params.get('filter') === 'vandaag') setDatumFilter(todayStr);
-    const nieuwAsset = params.get('nieuw');
-    if (nieuwAsset) openModal(nieuwAsset);
+    if (params.has('nieuw')) openModal(params.get('nieuw') || null);
   });
   (async () => {
     try {
