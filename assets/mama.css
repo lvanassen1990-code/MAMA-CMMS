@@ -186,7 +186,7 @@ body {
 .nav-group-header-left i { font-size: 14px; }
 .nav-group-chevron { font-size: 12px; transition: transform 0.18s ease; }
 .nav-group.collapsed .nav-group-chevron { transform: rotate(-90deg); }
-.nav-group-body { overflow: hidden; max-height: 200px; transition: max-height 0.2s ease; }
+.nav-group-body { overflow: hidden; max-height: 500px; transition: max-height 0.2s ease; }
 .nav-group.collapsed .nav-group-body { max-height: 0; }
 
 .nav-badge {

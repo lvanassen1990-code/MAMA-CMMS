@@ -101,56 +101,8 @@
 <body>
 
 <!-- Sidebar -->
-<aside class="sidebar">
-  <div class="sidebar-logo">
-    <a class="logo-mark" href="landing/index.html" title="Naar de MAMA-website">
-      <img src="assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
-      <div>
-        <div class="logo-name">MAMA</div>
-        <div class="logo-sub">Maintenance Manager</div>
-      </div>
-    </a>
-  </div>
-
-  <div class="sidebar-section">Navigatie</div>
-  <a href="index.html" class="nav-item active"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
-  <a href="pages/assets.html" class="nav-item"><i class="ti ti-building-factory-2"></i> Assets</a>
-  <a href="pages/planning.html" class="nav-item"><i class="ti ti-calendar-event"></i> Planning</a>
-  <div class="nav-group" id="navOnderhoud">
-    <div class="nav-group-header" onclick="toggleNavOnderhoud()">
-      <span class="nav-group-header-left"><i class="ti ti-tool"></i> Onderhoud</span>
-      <i class="ti ti-chevron-down nav-group-chevron"></i>
-    </div>
-    <div class="nav-group-body">
-      <a href="pages/werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders <span class="nav-badge" id="woBadge"></span></a>
-      <a href="pages/storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen <span class="nav-badge" id="storingenBadge"></span></a>
-      <a href="pages/veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen <span class="nav-badge" id="vvBadge"></span></a>
-      <a href="pages/onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
-      <a href="pages/werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
-      <a href="pages/meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
-    </div>
-  </div>
-  <a href="pages/onderdelen.html" class="nav-item"><i class="ti ti-box"></i> Onderdelen</a>
-  <a href="pages/qc.html" class="nav-item"><i class="ti ti-shield-check"></i> Quality Control</a>
-  <a href="#" class="nav-item"><i class="ti ti-chart-bar"></i> Rapportages</a>
-  <div class="sidebar-section" style="margin-top:6px;">Configuratie</div>
-  <a href="pages/instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
-
-  <div class="sidebar-section" style="margin-top:6px;">Integraties</div>
-  <a href="#" class="nav-item"><i class="ti ti-brand-windows"></i> Power BI</a>
-  <a href="docs/api.md" class="nav-item"><i class="ti ti-plug"></i> API & Webhooks</a>
-
-  <div class="sidebar-bottom">
-    <div class="user-row">
-      <div class="user-avatar">LB</div>
-      <div>
-        <div class="user-name">Leon</div>
-        <div class="user-role">Board / Owner</div>
-      </div>
-      <i class="ti ti-settings" style="font-size:15px;color:var(--text-3);margin-left:auto;cursor:pointer;"></i>
-    </div>
-  </div>
-</aside>
+<aside class="sidebar"></aside>
+<script src="assets/nav.js"></script>
 
 <!-- Main -->
 <div class="main">
