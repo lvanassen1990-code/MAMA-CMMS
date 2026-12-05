@@ -6,7 +6,7 @@
   <title>Leveranciers — MAMA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
   <link rel="stylesheet" href="../assets/mama.css" />
   <style>
     .content { padding: 20px 24px 0; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
@@ -19,6 +19,7 @@
 
     .lev-row { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 0.5px solid var(--border); }
     .lev-row:last-child { border-bottom: none; }
+    .lev-row.inactief { opacity: 0.5; }
     .lev-icon { width: 34px; height: 34px; border-radius: var(--radius-sm); background: var(--bg); border: 0.5px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .lev-icon i { font-size: 16px; color: var(--text-3); }
     .lev-info { flex: 1; min-width: 0; }
@@ -49,10 +50,10 @@
 <body>
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-mark">
+    <a class="logo-mark" href="../landing/index.html" title="Naar de MAMA-website">
       <img src="../assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
       <div><div class="logo-name">MAMA</div><div class="logo-sub">Maintenance Manager</div></div>
-    </div>
+    </a>
   </div>
   <div class="sidebar-section">Navigatie</div>
   <a href="../index.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
@@ -66,6 +67,7 @@
     <div class="nav-group-body">
       <a href="werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders</a>
       <a href="storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen</a>
+      <a href="veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen</a>
       <a href="onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
       <a href="werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
       <a href="meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
@@ -86,6 +88,8 @@
       <a href="locaties.html" class="nav-item nav-sub"><i class="ti ti-map-pin"></i> Locaties</a>
       <a href="medewerkers.html" class="nav-item nav-sub"><i class="ti ti-sitemap"></i> Organisatie</a>
       <a href="leveranciers.html" class="nav-item nav-sub active"><i class="ti ti-truck"></i> Leveranciers</a>
+      <a href="magazijnlocaties.html" class="nav-item nav-sub"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</a>
+      <a href="onderdeel-categorieen.html" class="nav-item nav-sub"><i class="ti ti-category"></i> Onderdeel-categorieën</a>
     </div>
   </div>
   <a href="instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
@@ -161,6 +165,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/auth.js"></script>
 <script>
   function toggleNav(id) {
     const g = document.getElementById(id);
@@ -171,15 +176,19 @@
   document.getElementById('navGegevens').classList.remove('collapsed');
 
   const sb = supabase.createClient(
-    'https://mtghxnllimxhlnjtshjq.supabase.co',
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10Z2h4bmxsaW14aGxuanRzaGpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkzNTYsImV4cCI6MjA5NDAwNTM1Nn0.YmBzRCMEmTbqFhRiHjdRpEJ0H-HxncJx-8_VNKhb_S8'
+    'https://upsauvbgnvgapnjlosmg.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk'
   );
 
   let items = [];
 
   async function load() {
-    const { data } = await sb.from('leveranciers').select('*').order('naam');
-    items = data || [];
+    const [{ data }, { data: inUse }] = await Promise.all([
+      sb.from('leveranciers').select('*').order('naam'),
+      sb.from('parts').select('leverancier_id').not('leverancier_id', 'is', null),
+    ]);
+    const inGebruik = new Set((inUse || []).map(r => r.leverancier_id));
+    items = (data || []).map(l => ({ ...l, inGebruik: inGebruik.has(l.id) }));
     render();
   }
 
@@ -190,7 +199,7 @@
       return;
     }
     el.innerHTML = items.map(l => `
-      <div class="lev-row" id="r-${l.id}">
+      <div class="lev-row${l.actief === false ? ' inactief' : ''}" id="r-${l.id}">
         <div class="lev-icon"><i class="ti ti-building-store"></i></div>
         <div class="lev-info">
           <div class="lev-naam">${escHtml(l.naam)}</div>
@@ -202,7 +211,8 @@
             ${l.website ? `<span class="lev-meta-item"><i class="ti ti-world"></i><a href="${escHtml(l.website)}" target="_blank">Website</a></span>` : ''}
           </div>
         </div>
-        <button class="lev-delete" onclick="verwijder('${l.id}','${escHtml(l.naam).replace(/'/g,"\\'")}')"><i class="ti ti-trash"></i> Verwijderen</button>
+        <button class="pill-btn${l.actief !== false ? ' actief' : ''}" title="Inactieve leveranciers zijn niet meer te kiezen bij onderdelen" onclick="toggleActief('${l.id}',${l.actief !== false})">${l.actief !== false ? 'Actief' : 'Inactief'}</button>
+        ${!l.inGebruik ? `<button class="lev-delete" onclick="verwijder('${l.id}','${escHtml(l.naam).replace(/'/g,"\\'")}')"><i class="ti ti-trash"></i> Verwijderen</button>` : ''}
       </div>`).join('');
   }
 
@@ -242,6 +252,13 @@
     }
     closeAddForm();
     await load();
+  }
+
+  async function toggleActief(id, huidig) {
+    const { error } = await sb.from('leveranciers').update({ actief: !huidig }).eq('id', id);
+    if (error) { alert('Fout: ' + error.message); return; }
+    const item = items.find(i => i.id === id);
+    if (item) { item.actief = !huidig; render(); }
   }
 
   async function verwijder(id, naam) {

@@ -555,8 +555,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   // ── Supabase ──────────────────────────────────────────
-  const SUPABASE_URL = 'https://mtghxnllimxhlnjtshjq.supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10Z2h4bmxsaW14aGxuanRzaGpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkzNTYsImV4cCI6MjA5NDAwNTM1Nn0.YmBzRCMEmTbqFhRiHjdRpEJ0H-HxncJx-8_VNKhb_S8';
+  const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   // ── State ─────────────────────────────────────────────
@@ -569,8 +569,19 @@
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  // Sleutel = wachtwoord van het gedeelde Field-account van dit bedrijf
+  async function fieldLogin(key) {
+    const { data: email } = await sb.rpc('field_login_email', { p_key: key });
+    if (!email) return false;
+    const { error } = await sb.auth.signInWithPassword({ email, password: key });
+    return !error;
+  }
+
   if (licenseKey && companyName) {
-    bootApp();
+    // Sessie verlopen? Stil opnieuw inloggen met de opgeslagen sleutel
+    sb.auth.getSession().then(async ({ data }) => {
+      if (data.session || await fieldLogin(licenseKey)) bootApp();
+    });
   }
 
   function bootApp() {
@@ -594,10 +605,10 @@
     setLoading('key', true);
     hideError('keyError');
 
-    const { data, error } = await sb.from('license_keys')
-      .select('company_name, is_active')
-      .eq('license_key', key)
-      .maybeSingle();
+    const ok = await fieldLogin(key);
+    const { data, error } = ok
+      ? await sb.from('license_keys').select('company_name, is_active').eq('license_key', key).maybeSingle()
+      : { data: null, error: true };
 
     setLoading('key', false);
 
@@ -623,6 +634,7 @@
     if (!confirm('Wil je de sleutel verwijderen van dit apparaat?')) return;
     localStorage.removeItem('mama_license_key');
     localStorage.removeItem('mama_company_name');
+    sb.auth.signOut();
     licenseKey = ''; companyName = '';
     document.getElementById('keyInput').value = '';
     showScreen('screenKey');
@@ -685,7 +697,8 @@
     if (!input?.files[0]) return null;
     const file = input.files[0];
     const ext  = file.name.split('.').pop() || 'jpg';
-    const path = `${prefix}/${Date.now()}.${ext}`;
+    const { data: { user } } = await sb.auth.getUser();
+    const path = `${user.id}/${prefix}/${Date.now()}.${ext}`;   // eigen map: storage-policy eist user-id vooraan
     const { error } = await sb.storage.from('mama-photos').upload(path, file, { upsert: true });
     if (error) return null;
     const { data: urlData } = sb.storage.from('mama-photos').getPublicUrl(path);

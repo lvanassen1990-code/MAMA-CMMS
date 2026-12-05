@@ -6,7 +6,7 @@
   <title>Assets — MAMA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
   <link rel="stylesheet" href="../assets/mama.css" />
   <style>
     /* ── Content ── */
@@ -287,6 +287,8 @@
       border: 0.5px solid var(--border);
     }
     .drawer-plan-row:last-child { margin-bottom: 0; }
+    .drawer-plan-link { text-decoration: none; color: inherit; cursor: pointer; transition: border-color 0.1s, background 0.1s; }
+    .drawer-plan-link:hover { border-color: var(--accent); background: var(--surface, #fff); }
     .drawer-plan-name { font-size: 12px; font-weight: 500; flex: 1; }
     .drawer-plan-due { font-size: 11px; }
     .drawer-plan-interval { font-size: 11px; color: var(--text-3); }
@@ -430,13 +432,13 @@
 <!-- Sidebar -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-mark">
+    <a class="logo-mark" href="../landing/index.html" title="Naar de MAMA-website">
       <img src="../assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
       <div>
         <div class="logo-name">MAMA</div>
         <div class="logo-sub">Maintenance Manager</div>
       </div>
-    </div>
+    </a>
   </div>
 
   <div class="sidebar-section">Navigatie</div>
@@ -451,6 +453,7 @@
     <div class="nav-group-body">
       <a href="werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders <span class="nav-badge" id="woBadge"></span></a>
       <a href="storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen <span class="nav-badge" id="storingenBadge"></span></a>
+      <a href="veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen <span class="nav-badge" id="vvBadge"></span></a>
       <a href="onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
       <a href="werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
       <a href="meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
@@ -471,6 +474,8 @@
       <a href="locaties.html" class="nav-item nav-sub"><i class="ti ti-map-pin"></i> Locaties</a>
       <a href="medewerkers.html" class="nav-item nav-sub"><i class="ti ti-sitemap"></i> Organisatie</a>
       <a href="leveranciers.html" class="nav-item nav-sub"><i class="ti ti-truck"></i> Leveranciers</a>
+      <a href="magazijnlocaties.html" class="nav-item nav-sub"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</a>
+      <a href="onderdeel-categorieen.html" class="nav-item nav-sub"><i class="ti ti-category"></i> Onderdeel-categorieën</a>
     </div>
   </div>
   <a href="instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
@@ -981,6 +986,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/auth.js"></script>
 <script src="../assets/search-select.js"></script>
 <script>
   function toggleNavOnderhoud() {
@@ -995,8 +1001,8 @@
   })();
 </script>
 <script>
-  const SUPABASE_URL = 'https://mtghxnllimxhlnjtshjq.supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10Z2h4bmxsaW14aGxuanRzaGpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkzNTYsImV4cCI6MjA5NDAwNTM1Nn0.YmBzRCMEmTbqFhRiHjdRpEJ0H-HxncJx-8_VNKhb_S8';
+  const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let allAssets = [];
@@ -1136,7 +1142,7 @@
   }
 
   async function loadEenheden() {
-    const { data, error } = await sb.from('eenheden').select('naam').order('naam');
+    const { data, error } = await sb.from('eenheden').select('naam').neq('soort', 'voorraad').order('naam');
     if (error) { console.error('Eenheden laden mislukt:', error); return; }
     allEenheden = (data || []).map(e => e.naam);
   }
@@ -1718,7 +1724,8 @@
     const file = document.getElementById('fPhoto').files[0];
     if (!file) return null;
     const ext = file.name.split('.').pop();
-    const path = `${assetId}-${Date.now()}.${ext}`;
+    const { data: { user } } = await sb.auth.getUser();
+    const path = `${user.id}/${assetId}-${Date.now()}.${ext}`;   // eigen map: storage-policy eist user-id vooraan
     const { error } = await sb.storage.from('asset-photos').upload(path, file, { upsert: true });
     if (error) { console.error('Foto upload fout:', error.message); return null; }
     const { data } = sb.storage.from('asset-photos').getPublicUrl(path);
@@ -1995,7 +2002,8 @@
       const { data: links } = await sb
         .from('asset_maintenance_plans')
         .select('plan_id, next_due')
-        .eq('asset_id', assetId);
+        .eq('asset_id', assetId)
+        .eq('actief', true);
 
       if (!links || links.length === 0) {
         html = `<div class="history-empty"><i class="ti ti-clipboard-off"></i>Geen onderhoudsplannen gekoppeld aan dit asset.</div>`;
@@ -2003,19 +2011,21 @@
         const planIds = links.map(l => l.plan_id);
         const { data: planRows } = await sb
           .from('maintenance_plans')
-          .select('id, name, interval_type, interval_days')
-          .in('id', planIds);
+          .select('id, name, interval_type, interval_days, meter_naam, meter_drempel')
+          .in('id', planIds)
+          .neq('is_active', false);
         const plans = (planRows || []).map(p => ({ ...p, next_due: links.find(l => l.plan_id === p.id)?.next_due }));
         html = plans.map(p => {
           const [pdc, pdt] = dueCls(p.next_due);
-          return `<div class="drawer-plan-row">
+          return `<a class="drawer-plan-row drawer-plan-link" href="onderhoudsplannen.html?plan=${p.id}" title="Open onderhoudsplan">
             <i class="ti ti-clipboard-text" style="font-size:16px;color:var(--text-2);"></i>
             <div style="flex:1;">
               <div class="drawer-plan-name">${p.name}</div>
-              <div class="drawer-plan-interval">Elke ${p.interval_days} dagen · ${p.interval_type || ''}</div>
+              <div class="drawer-plan-interval">${[p.interval_days ? `Elke ${p.interval_days} dagen` : '', p.meter_naam && p.meter_drempel ? `Elke ${p.meter_drempel} op ${p.meter_naam}` : ''].filter(Boolean).join(' · ')}</div>
             </div>
             <span class="${pdc} drawer-plan-due">${pdt}</span>
-          </div>`;
+            <i class="ti ti-chevron-right" style="font-size:14px;color:var(--text-3);"></i>
+          </a>`;
         }).join('');
       }
     } catch(e) {

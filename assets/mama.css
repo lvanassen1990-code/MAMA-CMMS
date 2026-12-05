@@ -137,7 +137,7 @@ body {
   border-bottom: var(--border-width) solid var(--border);
 }
 
-.logo-mark { display: flex; align-items: center; gap: 10px; }
+.logo-mark { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
 
 .logo-icon {
   width: 32px; height: 32px;

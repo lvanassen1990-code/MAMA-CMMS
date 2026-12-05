@@ -6,7 +6,7 @@
   <title>Onderdelen — MAMA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
   <link rel="stylesheet" href="../assets/mama.css" />
   <style>
     /* ── Content ── */
@@ -148,13 +148,13 @@
 <!-- Sidebar -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-mark">
+    <a class="logo-mark" href="../landing/index.html" title="Naar de MAMA-website">
       <img src="../assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
       <div>
         <div class="logo-name">MAMA</div>
         <div class="logo-sub">Maintenance Manager</div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="sidebar-section">Navigatie</div>
   <a href="../index.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
@@ -168,6 +168,7 @@
     <div class="nav-group-body">
       <a href="werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders</a>
       <a href="storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen <span class="nav-badge" id="storingenBadge"></span></a>
+      <a href="veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen <span class="nav-badge" id="vvBadge"></span></a>
       <a href="onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
       <a href="werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
       <a href="meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
@@ -188,6 +189,8 @@
       <a href="locaties.html" class="nav-item nav-sub"><i class="ti ti-map-pin"></i> Locaties</a>
       <a href="medewerkers.html" class="nav-item nav-sub"><i class="ti ti-sitemap"></i> Organisatie</a>
       <a href="leveranciers.html" class="nav-item nav-sub"><i class="ti ti-truck"></i> Leveranciers</a>
+      <a href="magazijnlocaties.html" class="nav-item nav-sub"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</a>
+      <a href="onderdeel-categorieen.html" class="nav-item nav-sub"><i class="ti ti-category"></i> Onderdeel-categorieën</a>
     </div>
   </div>
   <a href="instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
@@ -263,14 +266,6 @@
         <span class="filter-label">Categorie</span>
         <select class="filter-select" id="catFilter" onchange="applyFilters()">
           <option value="">Alle</option>
-          <option>Filter</option>
-          <option>Smering</option>
-          <option>Afdichting</option>
-          <option>Elektrisch</option>
-          <option>Mechanisch</option>
-          <option>Hydrauliek</option>
-          <option>Pneumatisch</option>
-          <option>Koeling</option>
         </select>
       </div>
       <div class="filter-group">
@@ -390,16 +385,7 @@
         </div>
         <div class="form-field">
           <label class="form-label">Categorie</label>
-          <select class="form-input" id="newCat">
-            <option>Filter</option>
-            <option>Smering</option>
-            <option>Afdichting</option>
-            <option>Elektrisch</option>
-            <option selected>Mechanisch</option>
-            <option>Hydrauliek</option>
-            <option>Pneumatisch</option>
-            <option>Koeling</option>
-          </select>
+          <select class="form-input" id="newCat"></select>
         </div>
       </div>
       <div class="form-field">
@@ -409,13 +395,7 @@
       <div class="form-row-3">
         <div class="form-field">
           <label class="form-label">Eenheid</label>
-          <select class="form-input" id="newUnit">
-            <option selected>stuk</option>
-            <option>meter</option>
-            <option>liter</option>
-            <option>kg</option>
-            <option>set</option>
-          </select>
+          <select class="form-input" id="newUnit"></select>
         </div>
         <div class="form-field">
           <label class="form-label">Min. voorraad</label>
@@ -429,7 +409,7 @@
       <div class="form-row">
         <div class="form-field">
           <label class="form-label">Opslaglocatie</label>
-          <input class="form-input" id="newLocation" placeholder="Bijv. Rek A3 Vak 2" />
+          <select class="form-input" id="newLocation"></select>
         </div>
         <div class="form-field">
           <label class="form-label">Prijs per eenheid (€)</label>
@@ -439,7 +419,7 @@
       <div class="form-row">
         <div class="form-field">
           <label class="form-label">Leverancier</label>
-          <input class="form-input" id="newSupplier" placeholder="Bijv. SKF Nederland" />
+          <select class="form-input" id="newSupplier"></select>
         </div>
         <div class="form-field">
           <label class="form-label">Leveranciersref.</label>
@@ -511,11 +491,7 @@
         </div>
         <div class="form-field">
           <label class="form-label">Categorie</label>
-          <select class="form-input" id="editCat">
-            <option>Filter</option><option>Smering</option><option>Afdichting</option>
-            <option>Elektrisch</option><option>Mechanisch</option>
-            <option>Hydrauliek</option><option>Pneumatisch</option><option>Koeling</option>
-          </select>
+          <select class="form-input" id="editCat"></select>
         </div>
       </div>
       <div class="form-field">
@@ -525,9 +501,7 @@
       <div class="form-row-3">
         <div class="form-field">
           <label class="form-label">Eenheid</label>
-          <select class="form-input" id="editUnit">
-            <option>stuk</option><option>meter</option><option>liter</option><option>kg</option><option>set</option>
-          </select>
+          <select class="form-input" id="editUnit"></select>
         </div>
         <div class="form-field">
           <label class="form-label">Min. voorraad</label>
@@ -541,7 +515,7 @@
       <div class="form-row">
         <div class="form-field">
           <label class="form-label">Opslaglocatie</label>
-          <input class="form-input" id="editLocation" />
+          <select class="form-input" id="editLocation"></select>
         </div>
         <div class="form-field">
           <label class="form-label">Prijs per eenheid (€)</label>
@@ -551,7 +525,7 @@
       <div class="form-row">
         <div class="form-field">
           <label class="form-label">Leverancier</label>
-          <input class="form-input" id="editSupplier" />
+          <select class="form-input" id="editSupplier"></select>
         </div>
         <div class="form-field">
           <label class="form-label">Leveranciersref.</label>
@@ -567,6 +541,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/auth.js"></script>
+<script src="../assets/search-select.js"></script>
 <script>
   function toggleNavOnderhoud() {
     const g = document.getElementById('navOnderhoud');
@@ -580,8 +556,8 @@
   })();
 </script>
 <script>
-const SB_URL = 'https://mtghxnllimxhlnjtshjq.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10Z2h4bmxsaW14aGxuanRzaGpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkzNTYsImV4cCI6MjA5NDAwNTM1Nn0.YmBzRCMEmTbqFhRiHjdRpEJ0H-HxncJx-8_VNKhb_S8';
+const SB_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
 let allParts = [];
@@ -593,9 +569,10 @@ let currentPart = null;
 let mutationType = 'in';
 
 async function loadParts() {
-  const { data, error } = await sb.from('parts').select('*').order('part_number', { ascending: true });
+  const { data, error } = await sb.from('parts').select('*, leveranciers(naam)').order('part_number', { ascending: true });
   if (error || !data) { document.getElementById('partsBody').innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--red-text);">Fout bij laden: ${error?.message||'onbekend'}</td></tr>`; return; }
-  allParts = data;
+  // Leveranciersnaam komt uit de gekoppelde leverancier; oude vrije tekst als terugval
+  allParts = data.map(p => ({ ...p, supplier: p.leveranciers?.naam || p.supplier || null }));
   buildSupplierFilter(data);
   updateKPIs(data);
   applyFilters();
@@ -858,15 +835,108 @@ function switchTab(name) {
   document.getElementById('pane-' + name).classList.add('active');
 }
 
+// ── Stamdata: categorie, eenheid, magazijnlocatie, leverancier ──
+// Keuze uit beheerde lijsten; ontbreekt iets, dan direct toevoegen vanuit het formulier.
+let stam = { cat: [], unit: [], loc: [], lev: [] };
+
+const STAM = {
+  cat:  { tabel: 'onderdeel_categorieen', velden: ['newCat','editCat'],           ph: 'Zoek categorie…' },
+  unit: { tabel: 'eenheden',              velden: ['newUnit','editUnit'],         ph: 'Zoek eenheid…' },
+  loc:  { tabel: 'magazijnlocaties',      velden: ['newLocation','editLocation'], ph: 'Zoek opslaglocatie…' },
+  lev:  { tabel: 'leveranciers',          velden: ['newSupplier','editSupplier'], ph: 'Zoek leverancier…' },
+};
+
+async function loadStamdata() {
+  const [c, u, l, v] = await Promise.all([
+    sb.from('onderdeel_categorieen').select('id, naam').eq('actief', true).order('naam'),
+    sb.from('eenheden').select('id, naam').neq('soort', 'meter').order('naam'),
+    sb.from('magazijnlocaties').select('id, naam').eq('actief', true).order('naam'),
+    sb.from('leveranciers').select('id, naam').eq('actief', true).order('naam'),
+  ]);
+  const nat = (a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true, sensitivity: 'base' });
+  stam = { cat: c.data || [], unit: u.data || [], loc: (l.data || []).sort(nat), lev: v.data || [] };
+  for (const key of Object.keys(STAM)) {
+    for (const id of STAM[key].velden) {
+      vulStamSelect(key, id);
+      enhanceSearchSelect(id, STAM[key].ph, { onCreate: naam => maakStam(key, naam) });
+    }
+  }
+  const cf = document.getElementById('catFilter');
+  cf.innerHTML = '<option value="">Alle</option>' + stam.cat.map(x => `<option>${esc(x.naam)}</option>`).join('');
+}
+
+// Leverancier: waarde = id; overige lijsten: waarde = naam (zo opgeslagen op het onderdeel)
+function stamWaarde(key, rij) { return key === 'lev' ? rij.id : rij.naam; }
+
+// huidig/huidigLabel: bewaar een waarde die (niet meer) in de actieve lijst staat
+function vulStamSelect(key, id, huidig = '', huidigLabel = '') {
+  const sel = document.getElementById(id);
+  const rijen = stam[key];
+  let html = '<option value="">— Geen —</option>' +
+    rijen.map(r => `<option value="${esc(stamWaarde(key, r))}">${esc(r.naam)}</option>`).join('');
+  if (huidig && !rijen.some(r => stamWaarde(key, r) === huidig)) {
+    html += `<option value="${esc(huidig)}">${esc(huidigLabel || huidig)} (inactief)</option>`;
+  }
+  sel.innerHTML = html;
+  sel.value = huidig || '';
+  syncSearchSelect(id);
+}
+
+async function maakStam(key, naam) {
+  const def = STAM[key];
+  const rij = key === 'unit' ? { naam, soort: 'voorraad' } : { naam };
+  let { data, error } = await sb.from(def.tabel).insert(rij).select('id, naam').single();
+  if (error && error.code === '23505') {
+    // Bestaat al (bv. inactief of als meter-eenheid): gebruik/heractiveer het bestaande record
+    const { data: bestaand } = await sb.from(def.tabel).select('id, naam').eq('naam', naam).single();
+    if (!bestaand) throw error;
+    if (key === 'unit') await sb.from('eenheden').update({ soort: 'beide' }).eq('id', bestaand.id).eq('soort', 'meter');
+    else await sb.from(def.tabel).update({ actief: true }).eq('id', bestaand.id);
+    data = bestaand; error = null;
+  }
+  if (error) throw error;
+  if (!stam[key].some(r => r.id === data.id)) {
+    stam[key].push(data);
+    stam[key].sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true, sensitivity: 'base' }));
+  }
+  // Nieuwe waarde ook in het andere formulier beschikbaar maken
+  for (const id of def.velden) {
+    const sel = document.getElementById(id);
+    const w = stamWaarde(key, data);
+    if (![...sel.options].some(o => o.value === w)) sel.add(new Option(data.naam, w));
+  }
+  if (key === 'cat') loadStamFilter();
+  return { value: stamWaarde(key, data), label: data.naam };
+}
+
+function loadStamFilter() {
+  const cf = document.getElementById('catFilter');
+  const huidig = cf.value;
+  cf.innerHTML = '<option value="">Alle</option>' + stam.cat.map(x => `<option>${esc(x.naam)}</option>`).join('');
+  cf.value = huidig;
+}
+
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
 // ── New part modal ──
 async function openNewModal() {
-  const { data } = await sb.from('parts').select('part_number').order('created_at', { ascending: false }).limit(1);
-  let nextSeq = 1;
-  if (data && data.length) {
-    const m = data[0].part_number.match(/OND-(\d+)/);
-    if (m) nextSeq = parseInt(m[1], 10) + 1;
-  }
-  document.getElementById('newPartNum').textContent = `OND-${String(nextSeq).padStart(4, '0')}`;
+  // Volgend nummer: MAX over alle bestaande OND-nummers (niet op created_at sorteren)
+  const { data } = await sb.from('parts').select('part_number').like('part_number', 'OND-%');
+  const max = (data || []).reduce((m, r) => {
+    const n = parseInt((r.part_number.match(/OND-(\d+)/) || [])[1], 10);
+    return Number.isFinite(n) && n > m ? n : m;
+  }, 0);
+  document.getElementById('newPartNum').textContent = `OND-${String(max + 1).padStart(4, '0')}`;
+  ['newName','newDesc','newPrice','newSupplierRef'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('newMinStock').value = 1;
+  document.getElementById('newMaxStock').value = 10;
+  document.getElementById('newInitStock').value = 0;
+  const standaardCat = stam.cat.some(c => c.naam === 'Mechanisch') ? 'Mechanisch' : '';
+  const standaardUnit = stam.unit.some(u => u.naam === 'stuk') ? 'stuk' : '';
+  vulStamSelect('cat', 'newCat', standaardCat);
+  vulStamSelect('unit', 'newUnit', standaardUnit);
+  vulStamSelect('loc', 'newLocation');
+  vulStamSelect('lev', 'newSupplier');
   document.getElementById('newModal').classList.add('open');
 }
 function closeNewModal() { document.getElementById('newModal').classList.remove('open'); }
@@ -881,14 +951,14 @@ async function saveNewPart() {
     part_number: numText,
     name,
     description: document.getElementById('newDesc').value.trim() || null,
-    category: document.getElementById('newCat').value,
-    unit: document.getElementById('newUnit').value,
+    category: document.getElementById('newCat').value || null,
+    unit: document.getElementById('newUnit').value || null,
     min_stock: parseFloat(document.getElementById('newMinStock').value) || 1,
     max_stock: parseFloat(document.getElementById('newMaxStock').value) || 10,
     stock_qty: parseFloat(document.getElementById('newInitStock').value) || 0,
-    storage_location: document.getElementById('newLocation').value.trim() || null,
+    storage_location: document.getElementById('newLocation').value || null,
     unit_price: parseFloat(document.getElementById('newPrice').value) || null,
-    supplier: document.getElementById('newSupplier').value.trim() || null,
+    leverancier_id: document.getElementById('newSupplier').value || null,
     supplier_ref: document.getElementById('newSupplierRef').value.trim() || null
   }).select();
 
@@ -941,14 +1011,14 @@ function openEditModal() {
   if (!currentPart) return;
   const p = currentPart;
   document.getElementById('editName').value = p.name || '';
-  document.getElementById('editCat').value = p.category || 'Mechanisch';
+  vulStamSelect('cat', 'editCat', p.category || '');
   document.getElementById('editDesc').value = p.description || '';
-  document.getElementById('editUnit').value = p.unit || 'stuk';
+  vulStamSelect('unit', 'editUnit', p.unit || '');
   document.getElementById('editMin').value = p.min_stock || 1;
   document.getElementById('editMax').value = p.max_stock || 10;
-  document.getElementById('editLocation').value = p.storage_location || '';
+  vulStamSelect('loc', 'editLocation', p.storage_location || '');
   document.getElementById('editPrice').value = p.unit_price || '';
-  document.getElementById('editSupplier').value = p.supplier || '';
+  vulStamSelect('lev', 'editSupplier', p.leverancier_id || '', p.supplier || '');
   document.getElementById('editSupplierRef').value = p.supplier_ref || '';
   document.getElementById('editModal').classList.add('open');
 }
@@ -958,14 +1028,14 @@ async function saveEdit() {
   if (!currentPart) return;
   const { error } = await sb.from('parts').update({
     name: document.getElementById('editName').value.trim(),
-    category: document.getElementById('editCat').value,
+    category: document.getElementById('editCat').value || null,
     description: document.getElementById('editDesc').value.trim() || null,
-    unit: document.getElementById('editUnit').value,
+    unit: document.getElementById('editUnit').value || null,
     min_stock: parseFloat(document.getElementById('editMin').value) || 1,
     max_stock: parseFloat(document.getElementById('editMax').value) || 10,
-    storage_location: document.getElementById('editLocation').value.trim() || null,
+    storage_location: document.getElementById('editLocation').value || null,
     unit_price: parseFloat(document.getElementById('editPrice').value) || null,
-    supplier: document.getElementById('editSupplier').value.trim() || null,
+    leverancier_id: document.getElementById('editSupplier').value || null,
     supplier_ref: document.getElementById('editSupplierRef').value.trim() || null
   }).eq('id', currentPart.id);
 
@@ -976,6 +1046,7 @@ async function saveEdit() {
   if (currentPart) renderDrawer(currentPart);
 }
 
+loadStamdata();
 loadParts();
 (async () => {
   try {

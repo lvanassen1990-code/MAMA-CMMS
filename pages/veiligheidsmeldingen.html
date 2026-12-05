@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Veiligheidsmeldingen — MAMA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../assets/mama.css" />
+  <style>
+    .content { padding: 20px 24px 0; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+    .content-top { display: flex; flex-direction: column; gap: 16px; flex-shrink: 0; padding-bottom: 4px; }
+    .content-scroll { flex: 1; min-height: 0; padding-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .kpi-label { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+    .kpi-label i { font-size: 13px; }
+    .kpi-value { font-size: 26px; font-weight: 500; line-height: 1; }
+    .kpi-sub { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+
+    .filter-bar { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .search-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px; }
+    .search-wrap i { color: var(--text-3); font-size: 15px; }
+    .search-wrap input { border: none; outline: none; background: transparent; font-size: 13px; color: var(--text); width: 100%; font-family: inherit; }
+    .search-wrap input::placeholder { color: var(--text-3); }
+    .divider-v { width: 0.5px; height: 20px; background: var(--border-strong); }
+    .filter-group { display: flex; align-items: center; gap: 6px; }
+    .filter-label { font-size: 11px; color: var(--text-3); }
+
+    .status-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .status-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; cursor: pointer; border: 1px solid transparent; background: var(--bg); color: var(--text-3); transition: all 0.15s; font-family: inherit; }
+    .chip-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; opacity: 0.4; transition: opacity 0.15s; }
+    .status-chip.active .chip-dot { opacity: 1; }
+    .status-chip.active { color: var(--text); }
+    .status-chip.chip-open.active        { background: var(--red-bg);   border-color: var(--red);   color: var(--red-text); }
+    .status-chip.chip-behandeling.active { background: var(--amber-bg); border-color: var(--amber); color: var(--amber-text); }
+    .status-chip.chip-afgehandeld.active { background: var(--green-bg); border-color: var(--green); color: var(--green-text); }
+    .status-chip:not(.active) { opacity: 0.45; }
+    .status-chip:hover { opacity: 1; }
+
+    .table-wrap { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); overflow: clip; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 0.5px solid var(--border); background: var(--bg); white-space: nowrap; }
+    tbody tr { border-bottom: 0.5px solid var(--border); transition: background 0.1s; cursor: pointer; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg); }
+    tbody td { padding: 10px 14px; font-size: 12px; vertical-align: middle; }
+
+    .vv-number { font-family: monospace; font-size: 11px; color: var(--text-3); }
+    .vv-desc { font-size: 12px; font-weight: 500; }
+    .vv-sub { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .dot-red   { background: var(--red); }
+    .dot-amber { background: var(--amber); }
+    .dot-green { background: var(--green); }
+    .dot-grey  { background: var(--text-3); }
+
+    .risico-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 6px; }
+    .risico-kritiek { background: var(--red-bg);   color: var(--red-text); }
+    .risico-hoog    { background: var(--amber-bg); color: var(--amber-text); }
+    .risico-middel  { background: var(--bg);       color: var(--text-2); border: 0.5px solid var(--border-strong); }
+    .risico-laag    { background: var(--bg);       color: var(--text-3); border: 0.5px solid var(--border-strong); }
+
+    .status-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 10px; }
+    .status-open         { background: var(--red-bg);   color: var(--red-text); }
+    .status-behandeling  { background: var(--amber-bg); color: var(--amber-text); }
+    .status-afgehandeld  { background: var(--green-bg); color: var(--green-text); }
+
+    .table-footer { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; border-top: 0.5px solid var(--border); background: var(--bg); }
+    .footer-count { font-size: 11px; color: var(--text-3); }
+
+    .drawer { position:fixed; top:0; left:220px; right:0; bottom:0; transform:translateX(100%); transition:transform .26s cubic-bezier(.4,0,.2,1); display:flex; flex-direction:column; overflow:hidden; background:var(--surface); border-left:.5px solid var(--border); box-shadow:-8px 0 32px rgba(0,0,0,.1); z-index:50; }
+    .drawer-overlay.open .drawer { transform:translateX(0); }
+    .drawer-hero { display: flex; flex-shrink: 0; border-bottom: 0.5px solid var(--border); }
+    .drawer-hero-left { width: 300px; flex-shrink: 0; border-right: 0.5px solid var(--border); display: flex; flex-direction: column; }
+    .drawer-photo { flex: 1; background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; min-height: 160px; }
+    .drawer-photo i { font-size: 48px; color: var(--text-3); opacity: 0.4; }
+    .drawer-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .drawer-photo-label { padding: 10px 14px; border-top: 0.5px solid var(--border); font-size: 11px; color: var(--text-3); font-style: italic; }
+    .drawer-hero-right { flex: 1; padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    .drawer-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 20px; }
+    .drawer-field { display: flex; flex-direction: column; gap: 3px; }
+    .drawer-label { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.5px; }
+    .drawer-value { font-size: 13px; font-weight: 500; }
+    .drawer-value.muted { color: var(--text-2); font-weight: 400; }
+    .drawer-notes-box { background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: var(--text-2); line-height: 1.6; border: 0.5px solid var(--border); white-space: pre-wrap; }
+
+    .afhandeling-block { background: var(--green-bg); border: 0.5px solid var(--green); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+    .afhandeling-title { font-size: 11px; font-weight: 600; color: var(--green-text); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px; }
+    .afhandeling-row { font-size: 12px; color: var(--text-2); }
+    .afhandeling-row strong { color: var(--text); }
+
+    .modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; max-height: 60vh; overflow-y: auto; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <a class="logo-mark" href="../landing/index.html" title="Naar de MAMA-website">
+      <img src="../assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
+      <div>
+        <div class="logo-name">MAMA</div>
+        <div class="logo-sub">Maintenance Manager</div>
+      </div>
+    </a>
+  </div>
+  <div class="sidebar-section">Navigatie</div>
+  <a href="../index.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+  <a href="assets.html" class="nav-item"><i class="ti ti-building-factory-2"></i> Assets</a>
+  <a href="planning.html" class="nav-item"><i class="ti ti-calendar-event"></i> Planning</a>
+  <div class="nav-group" id="navOnderhoud">
+    <div class="nav-group-header" onclick="toggleNavOnderhoud()">
+      <span class="nav-group-header-left"><i class="ti ti-tool"></i> Onderhoud</span>
+      <i class="ti ti-chevron-down nav-group-chevron"></i>
+    </div>
+    <div class="nav-group-body">
+      <a href="werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders <span class="nav-badge" id="woBadge"></span></a>
+      <a href="storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen <span class="nav-badge" id="storingenBadge"></span></a>
+      <a href="veiligheidsmeldingen.html" class="nav-item nav-sub active"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen <span class="nav-badge" id="vvBadge"></span></a>
+      <a href="onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
+      <a href="werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
+      <a href="meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
+    </div>
+  </div>
+  <a href="onderdelen.html" class="nav-item"><i class="ti ti-box"></i> Onderdelen</a>
+  <a href="#" class="nav-item"><i class="ti ti-chart-bar"></i> Rapportages</a>
+  <div class="sidebar-section" style="margin-top:6px;">Configuratie</div>
+  <div class="nav-group" id="navGegevens">
+    <div class="nav-group-header" onclick="toggleNavGegevens()">
+      <span class="nav-group-header-left"><i class="ti ti-database"></i> Gegevens</span>
+      <i class="ti ti-chevron-down nav-group-chevron"></i>
+    </div>
+    <div class="nav-group-body">
+      <a href="bedrijf.html" class="nav-item nav-sub"><i class="ti ti-building"></i> Bedrijfsgegevens</a>
+      <a href="categorieen.html" class="nav-item nav-sub"><i class="ti ti-tag"></i> Categorieën</a>
+      <a href="locaties.html" class="nav-item nav-sub"><i class="ti ti-map-pin"></i> Locaties</a>
+      <a href="medewerkers.html" class="nav-item nav-sub"><i class="ti ti-sitemap"></i> Organisatie</a>
+      <a href="leveranciers.html" class="nav-item nav-sub"><i class="ti ti-truck"></i> Leveranciers</a>
+      <a href="magazijnlocaties.html" class="nav-item nav-sub"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</a>
+      <a href="onderdeel-categorieen.html" class="nav-item nav-sub"><i class="ti ti-category"></i> Onderdeel-categorieën</a>
+    </div>
+  </div>
+  <a href="instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
+  <div class="sidebar-section" style="margin-top:6px;">Integraties</div>
+  <a href="#" class="nav-item"><i class="ti ti-brand-windows"></i> Power BI</a>
+  <a href="#" class="nav-item"><i class="ti ti-plug"></i> API & Webhooks</a>
+  <div class="sidebar-bottom">
+    <div class="user-row">
+      <div class="user-avatar">LB</div>
+      <div>
+        <div class="user-name">Leon</div>
+        <div class="user-role">Board / Owner</div>
+      </div>
+      <i class="ti ti-settings" style="font-size:15px;color:var(--text-3);margin-left:auto;cursor:pointer;"></i>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">Veiligheidsmeldingen</div>
+      <div class="topbar-sub" id="topbarSub">Laden…</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn"><i class="ti ti-download"></i> Exporteer</button>
+    </div>
+  </div>
+
+  <div class="content">
+  <div class="content-top">
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="ti ti-shield-exclamation" style="color:var(--red);"></i> Open</div>
+        <div class="kpi-value" style="color:var(--red);" id="kpiOpen">—</div>
+        <div class="kpi-sub">Niet opgepakt</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="ti ti-clock" style="color:var(--amber);"></i> In behandeling</div>
+        <div class="kpi-value" style="color:var(--amber);" id="kpiBehandeling">—</div>
+        <div class="kpi-sub">Worden opgepakt</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="ti ti-check" style="color:var(--green);"></i> Afgehandeld (30d)</div>
+        <div class="kpi-value" style="color:var(--green);" id="kpiAfgehandeld">—</div>
+        <div class="kpi-sub">Afgelopen 30 dagen</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="ti ti-alert-triangle" style="color:var(--red);"></i> Hoog risico</div>
+        <div class="kpi-value" style="color:var(--red);" id="kpiHoogRisico">—</div>
+        <div class="kpi-sub">Kritiek of hoog</div>
+      </div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <i class="ti ti-search"></i>
+        <input type="text" id="searchInput" placeholder="Zoek op nummer, omschrijving of locatie…" oninput="filterTable()" />
+      </div>
+      <div class="divider-v"></div>
+      <div class="filter-group" style="flex-wrap:wrap;gap:5px;">
+        <span class="filter-label">Status</span>
+        <div class="status-chips">
+          <button type="button" class="status-chip chip-open active"        data-status="Open"           onclick="toggleChip(this)"><span class="chip-dot dot-red"></span>Open</button>
+          <button type="button" class="status-chip chip-behandeling active" data-status="In behandeling" onclick="toggleChip(this)"><span class="chip-dot dot-amber"></span>In behandeling</button>
+          <button type="button" class="status-chip chip-afgehandeld"        data-status="Afgehandeld"    onclick="toggleChip(this)"><span class="chip-dot dot-green"></span>Afgehandeld</button>
+        </div>
+      </div>
+      <div class="divider-v"></div>
+      <div class="filter-group">
+        <span class="filter-label">Risico</span>
+        <select class="filter-select" id="filterRisico" onchange="filterTable()" style="border:0.5px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg);padding:4px 8px;font-size:12px;color:var(--text-2);cursor:pointer;font-family:inherit;outline:none;">
+          <option value="">Alle</option>
+          <option value="Kritiek">Kritiek</option>
+          <option value="Hoog">Hoog</option>
+          <option value="Middel">Middel</option>
+          <option value="Laag">Laag</option>
+        </select>
+      </div>
+    </div>
+
+  </div><!-- /content-top -->
+  <div class="content-scroll">
+
+    <div class="table-wrap">
+      <table id="vvTable">
+        <thead>
+          <tr>
+            <th>Nummer</th>
+            <th>Omschrijving</th>
+            <th>Locatie</th>
+            <th>Risico</th>
+            <th>Gemeld door</th>
+            <th>Status</th>
+            <th>Gemeld op</th>
+          </tr>
+        </thead>
+        <tbody id="vvBody"></tbody>
+      </table>
+      <div class="table-footer">
+        <span class="footer-count" id="footerCount">—</span>
+      </div>
+    </div>
+
+  </div><!-- /content-scroll -->
+  </div><!-- /content -->
+</div>
+
+<!-- Detail drawer -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="if(event.target===this)closeDrawer()">
+  <div class="drawer">
+    <div class="drawer-header">
+      <button class="drawer-close" onclick="closeDrawer()"><i class="ti ti-x"></i></button>
+      <div class="drawer-title" id="drawerTitle">Veiligheidsmelding</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn" onclick="openAfhandelModal()"><i class="ti ti-refresh"></i> Status wijzigen</button>
+        <button type="button" class="btn primary" id="btnAfhandel" onclick="openAfhandelModal()"><i class="ti ti-check"></i> Afhandelen</button>
+      </div>
+    </div>
+
+    <div class="drawer-hero">
+      <div class="drawer-hero-left">
+        <div class="drawer-photo" id="drawerPhoto">
+          <i class="ti ti-shield-exclamation"></i>
+        </div>
+        <div class="drawer-photo-label" id="drawerPhotoLabel">Geen foto bijgevoegd</div>
+      </div>
+      <div class="drawer-hero-right" id="drawerInfo"></div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn" onclick="closeDrawer()"><i class="ti ti-x"></i> Sluiten</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Afhandelen / Status wijzigen -->
+<div class="modal-overlay" id="afhandelModalOverlay" onclick="if(event.target===this)closeAfhandelModal()">
+  <div class="modal" style="width:460px;">
+    <div class="modal-header">
+      <div class="modal-title">Status wijzigen</div>
+      <button class="modal-close" onclick="closeAfhandelModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--text-2);">Melding: <strong id="afhandelNum"></strong></p>
+      <div class="form-field full">
+        <label class="form-label">Nieuwe status</label>
+        <select class="form-input" id="afhandelStatus">
+          <option value="Open">Open</option>
+          <option value="In behandeling">In behandeling</option>
+          <option value="Afgehandeld">Afgehandeld</option>
+        </select>
+      </div>
+      <div class="form-field full">
+        <label class="form-label">Behandeld door</label>
+        <input class="form-input" id="afhandelDoor" type="text" placeholder="Naam behandelaar…" />
+      </div>
+      <div class="form-field full">
+        <label class="form-label">Afhandelingsnotitie</label>
+        <textarea class="form-input" id="afhandelNotitie" rows="3" placeholder="Wat is er gedaan? Welke maatregel is genomen?" style="resize:vertical;"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeAfhandelModal()">Annuleren</button>
+      <button class="btn primary" onclick="saveAfhandeling()"><i class="ti ti-check"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/auth.js"></script>
+<script>
+  const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
+  const { createClient } = supabase;
+  const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let allRecords = [];
+  let activeStatuses = new Set(['Open', 'In behandeling']);
+  let currentRecord = null;
+
+  // ── Nav helpers ──────────────────────────────────────────
+  function toggleNavOnderhoud() {
+    const g = document.getElementById('navOnderhoud');
+    g.classList.toggle('open');
+  }
+  function toggleNavGegevens() {
+    const g = document.getElementById('navGegevens');
+    g.classList.toggle('open');
+  }
+
+  // ── Load ─────────────────────────────────────────────────
+  async function load() {
+    const today = new Date().toISOString().split('T')[0];
+    const ago30 = new Date(Date.now() - 30 * 86400000).toISOString();
+
+    const [
+      { data: records, error },
+      { count: cOpen },
+      { count: cBeh },
+      { count: cAfg },
+      { count: cHoog }
+    ] = await Promise.all([
+      sb.from('safety_reports').select('*').order('created_at', { ascending: false }),
+      sb.from('safety_reports').select('id', { count: 'exact', head: true }).eq('status', 'Open'),
+      sb.from('safety_reports').select('id', { count: 'exact', head: true }).eq('status', 'In behandeling'),
+      sb.from('safety_reports').select('id', { count: 'exact', head: true }).eq('status', 'Afgehandeld').gte('afgehandeld_op', ago30),
+      sb.from('safety_reports').select('id', { count: 'exact', head: true }).in('risk_level', ['Kritiek', 'Hoog']).neq('status', 'Afgehandeld')
+    ]);
+
+    if (error) { document.getElementById('topbarSub').textContent = 'Fout bij laden'; return; }
+
+    allRecords = records || [];
+
+    document.getElementById('kpiOpen').textContent = cOpen ?? 0;
+    document.getElementById('kpiBehandeling').textContent = cBeh ?? 0;
+    document.getElementById('kpiAfgehandeld').textContent = cAfg ?? 0;
+    document.getElementById('kpiHoogRisico').textContent = cHoog ?? 0;
+
+    const openCount = (cOpen ?? 0) + (cBeh ?? 0);
+    document.getElementById('topbarSub').textContent = openCount === 0
+      ? 'Geen openstaande meldingen'
+      : `${openCount} melding${openCount !== 1 ? 'en' : ''} vereist aandacht`;
+
+    // Sidebar badge
+    const badge = document.getElementById('vvBadge');
+    if (badge) { badge.textContent = cOpen || ''; badge.style.display = cOpen ? '' : 'none'; }
+
+    renderTable();
+  }
+
+  // ── Render ───────────────────────────────────────────────
+  function renderTable() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const risico = document.getElementById('filterRisico').value;
+
+    const filtered = allRecords.filter(r => {
+      if (!activeStatuses.has(r.status)) return false;
+      if (risico && r.risk_level !== risico) return false;
+      if (q && ![r.report_number, r.description, r.location, r.gemeld_door].some(v => (v || '').toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    const tbody = document.getElementById('vvBody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--text-3);font-size:12px;">Geen meldingen gevonden</td></tr>`;
+    } else {
+      tbody.innerHTML = filtered.map(r => `
+        <tr onclick="openDrawer('${r.id}')">
+          <td><span class="vv-number">${r.report_number || '—'}</span></td>
+          <td><div class="vv-desc">${r.description || '—'}</div></td>
+          <td><span style="font-size:11px;color:var(--text-2);">${r.location || '—'}</span></td>
+          <td>${risicoBadge(r.risk_level)}</td>
+          <td><span style="font-size:11px;">${r.gemeld_door || '—'}</span></td>
+          <td>${statusBadge(r.status)}</td>
+          <td><span style="font-size:11px;color:var(--text-3);">${fmtDate(r.created_at)}</span></td>
+        </tr>`).join('');
+    }
+    document.getElementById('footerCount').textContent = `${filtered.length} van ${allRecords.length} meldingen`;
+  }
+
+  function risicoBadge(lvl) {
+    const map = { Kritiek: 'risico-kritiek', Hoog: 'risico-hoog', Middel: 'risico-middel', Laag: 'risico-laag' };
+    return `<span class="risico-badge ${map[lvl] || 'risico-laag'}">${lvl || '—'}</span>`;
+  }
+
+  function statusBadge(s) {
+    const map = { 'Open': 'status-open', 'In behandeling': 'status-behandeling', 'Afgehandeld': 'status-afgehandeld' };
+    const dot = { 'Open': 'dot-red', 'In behandeling': 'dot-amber', 'Afgehandeld': 'dot-green' };
+    return `<span class="status-badge ${map[s] || ''}"><span class="dot ${dot[s] || 'dot-grey'}"></span>${s || '—'}</span>`;
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function fmtDateTime(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  // ── Filter ───────────────────────────────────────────────
+  function filterTable() { renderTable(); }
+
+  function toggleChip(btn) {
+    const status = btn.dataset.status;
+    btn.classList.toggle('active');
+    if (activeStatuses.has(status)) activeStatuses.delete(status);
+    else activeStatuses.add(status);
+    renderTable();
+  }
+
+  // ── Drawer ───────────────────────────────────────────────
+  function openDrawer(id) {
+    currentRecord = allRecords.find(r => r.id === id);
+    if (!currentRecord) return;
+    const r = currentRecord;
+
+    document.getElementById('drawerTitle').textContent = r.report_number || 'Veiligheidsmelding';
+
+    // Foto
+    const photoEl = document.getElementById('drawerPhoto');
+    const labelEl = document.getElementById('drawerPhotoLabel');
+    if (r.photo_url) {
+      photoEl.innerHTML = `<img src="${r.photo_url}" alt="Foto" />`;
+      labelEl.textContent = 'Foto bijgevoegd via MAMA Field';
+    } else {
+      photoEl.innerHTML = `<i class="ti ti-shield-exclamation"></i>`;
+      labelEl.textContent = 'Geen foto bijgevoegd';
+    }
+
+    // Afhandelen knop — verberg als al afgehandeld
+    const btnAfhandel = document.getElementById('btnAfhandel');
+    btnAfhandel.style.display = r.status === 'Afgehandeld' ? 'none' : '';
+
+    // Info paneel
+    let afhandelingHtml = '';
+    if (r.status === 'Afgehandeld' && (r.afgehandeld_door || r.afhandelingsnotitie)) {
+      afhandelingHtml = `
+        <div class="afhandeling-block">
+          <div class="afhandeling-title"><i class="ti ti-circle-check"></i> Afgehandeld</div>
+          ${r.afgehandeld_door ? `<div class="afhandeling-row">Door: <strong>${r.afgehandeld_door}</strong></div>` : ''}
+          ${r.afgehandeld_op ? `<div class="afhandeling-row">Op: <strong>${fmtDateTime(r.afgehandeld_op)}</strong></div>` : ''}
+          ${r.afhandelingsnotitie ? `<div class="afhandeling-row" style="margin-top:4px;">${r.afhandelingsnotitie}</div>` : ''}
+        </div>`;
+    }
+
+    document.getElementById('drawerInfo').innerHTML = `
+      <div class="drawer-meta-grid">
+        <div class="drawer-field">
+          <span class="drawer-label">Status</span>
+          <span class="drawer-value">${statusBadge(r.status)}</span>
+        </div>
+        <div class="drawer-field">
+          <span class="drawer-label">Risiconiveau</span>
+          <span class="drawer-value">${risicoBadge(r.risk_level)}</span>
+        </div>
+        <div class="drawer-field">
+          <span class="drawer-label">Gemeld op</span>
+          <span class="drawer-value muted">${fmtDateTime(r.created_at)}</span>
+        </div>
+        <div class="drawer-field">
+          <span class="drawer-label">Gemeld door</span>
+          <span class="drawer-value muted">${r.gemeld_door || '—'}</span>
+        </div>
+        <div class="drawer-field">
+          <span class="drawer-label">Locatie</span>
+          <span class="drawer-value muted">${r.location || '—'}</span>
+        </div>
+        <div class="drawer-field">
+          <span class="drawer-label">Meldingnummer</span>
+          <span class="drawer-value muted" style="font-family:monospace;font-size:12px;">${r.report_number || '—'}</span>
+        </div>
+      </div>
+      <div>
+        <div class="drawer-label" style="margin-bottom:6px;">Omschrijving</div>
+        <div class="drawer-notes-box">${r.description || '—'}</div>
+      </div>
+      ${afhandelingHtml}
+    `;
+
+    document.getElementById('drawerOverlay').classList.add('open');
+  }
+
+  function closeDrawer() {
+    document.getElementById('drawerOverlay').classList.remove('open');
+    currentRecord = null;
+  }
+
+  // ── Afhandel modal ───────────────────────────────────────
+  function openAfhandelModal() {
+    if (!currentRecord) return;
+    document.getElementById('afhandelNum').textContent = currentRecord.report_number || '';
+    document.getElementById('afhandelStatus').value = currentRecord.status || 'Open';
+    document.getElementById('afhandelDoor').value = currentRecord.afgehandeld_door || '';
+    document.getElementById('afhandelNotitie').value = currentRecord.afhandelingsnotitie || '';
+    document.getElementById('afhandelModalOverlay').classList.add('open');
+  }
+
+  function closeAfhandelModal() {
+    document.getElementById('afhandelModalOverlay').classList.remove('open');
+  }
+
+  async function saveAfhandeling() {
+    if (!currentRecord) return;
+    const status = document.getElementById('afhandelStatus').value;
+    const door = document.getElementById('afhandelDoor').value.trim();
+    const notitie = document.getElementById('afhandelNotitie').value.trim();
+
+    const update = {
+      status,
+      afgehandeld_door: door || null,
+      afhandelingsnotitie: notitie || null,
+      afgehandeld_op: status === 'Afgehandeld' ? new Date().toISOString() : currentRecord.afgehandeld_op
+    };
+
+    const { error } = await sb.from('safety_reports').update(update).eq('id', currentRecord.id);
+    if (error) { alert('Fout bij opslaan: ' + error.message); return; }
+
+    closeAfhandelModal();
+    await load();
+    // Heropen drawer met bijgewerkte data
+    openDrawer(currentRecord.id);
+  }
+
+  // ── Init ─────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('navOnderhoud').classList.add('open');
+    load();
+  });
+</script>
+</body>
+</html>

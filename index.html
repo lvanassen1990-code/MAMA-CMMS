@@ -6,7 +6,7 @@
   <title>MAMA — Maintenance Manager</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
   <link rel="stylesheet" href="assets/mama.css" />
   <style>
     /* ── Dashboard-specifiek ── */
@@ -103,13 +103,13 @@
 <!-- Sidebar -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-mark">
+    <a class="logo-mark" href="landing/index.html" title="Naar de MAMA-website">
       <img src="assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
       <div>
         <div class="logo-name">MAMA</div>
         <div class="logo-sub">Maintenance Manager</div>
       </div>
-    </div>
+    </a>
   </div>
 
   <div class="sidebar-section">Navigatie</div>
@@ -124,6 +124,7 @@
     <div class="nav-group-body">
       <a href="pages/werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders <span class="nav-badge" id="woBadge"></span></a>
       <a href="pages/storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen <span class="nav-badge" id="storingenBadge"></span></a>
+      <a href="pages/veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen <span class="nav-badge" id="vvBadge"></span></a>
       <a href="pages/onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
       <a href="pages/werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
       <a href="pages/meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
@@ -187,6 +188,12 @@
         <div class="vandaag-icon amber"><i class="ti ti-alert-triangle"></i></div>
         <span class="vandaag-label">Nieuwe storingen vandaag</span>
         <span class="vandaag-count" id="vandaagPlanCount">—</span>
+        <span class="vandaag-arrow">→</span>
+      </a>
+      <a href="pages/veiligheidsmeldingen.html" class="vandaag-row" id="vandaagVeiligheid" style="display:none;">
+        <div class="vandaag-icon rood"><i class="ti ti-shield-exclamation"></i></div>
+        <span class="vandaag-label">Open veiligheidsmeldingen</span>
+        <span class="vandaag-count" id="vandaagVeiligheidCount">—</span>
         <span class="vandaag-arrow">→</span>
       </a>
     </div>
@@ -298,6 +305,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/auth.js"></script>
 <script>
   function toggleNavOnderhoud() {
     const g = document.getElementById('navOnderhoud');
@@ -311,14 +319,16 @@
   })();
 </script>
 <script>
-  const SUPABASE_URL = 'https://mtghxnllimxhlnjtshjq.supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10Z2h4bmxsaW14aGxuanRzaGpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkzNTYsImV4cCI6MjA5NDAwNTM1Nn0.YmBzRCMEmTbqFhRiHjdRpEJ0H-HxncJx-8_VNKhb_S8';
+  const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   const now = new Date();
   const today = now.toISOString().split('T')[0];
   const h = now.getHours();
-  document.getElementById('greeting').textContent = (h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond') + ', Leon 👋';
+  const groet = h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond';
+  document.getElementById('greeting').textContent = groet + ' 👋';
+  mamaUser.then(u => { if (u) document.getElementById('greeting').textContent = `${groet}, ${u.naam.split(' ')[0]} 👋`; });
   document.getElementById('datestr').textContent = now.toLocaleDateString('nl-NL', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
   });
@@ -392,7 +402,8 @@
         { data: openWOsByAsset },
         { count: woVandaagCount },
         { count: storingVandaagCount },
-        { count: assetsStoringCount }
+        { count: assetsStoringCount },
+        { count: vvOpenCount }
       ] = await Promise.all([
         sb.from('assets').select('asset_id', { count: 'exact', head: true }).neq('status', 'Inactief'),
         sb.from('werkorders').select('id', { count: 'exact', head: true }).neq('status', 'Voltooid').neq('status', 'Geannuleerd'),
@@ -404,7 +415,8 @@
         sb.from('werkorders').select('asset_id,due_date').neq('status', 'Voltooid').neq('status', 'Geannuleerd').not('asset_id', 'is', null),
         sb.from('werkorders').select('id', { count: 'exact', head: true }).eq('due_date', today).neq('status', 'Voltooid').neq('status', 'Geannuleerd'),
         sb.from('storingen').select('id', { count: 'exact', head: true }).gte('created_at', today + 'T00:00:00').neq('status', 'Opgelost'),
-        sb.from('assets').select('asset_id', { count: 'exact', head: true }).eq('status', 'Storing')
+        sb.from('assets').select('asset_id', { count: 'exact', head: true }).eq('status', 'Storing'),
+        sb.from('safety_reports').select('id', { count: 'exact', head: true }).eq('status', 'Open')
       ]);
 
       // Vandaag-blok datum
@@ -458,6 +470,15 @@
       if (woBadge) { woBadge.textContent = woOverdueCount || ''; woBadge.style.display = woOverdueCount ? '' : 'none'; }
       const storingenBadge = document.getElementById('storingenBadge');
       if (storingenBadge) { storingenBadge.textContent = storingCount || ''; storingenBadge.style.display = storingCount ? '' : 'none'; }
+      const vvBadge = document.getElementById('vvBadge');
+      if (vvBadge) { vvBadge.textContent = vvOpenCount || ''; vvBadge.style.display = vvOpenCount ? '' : 'none'; }
+
+      // Vandaag-rij veiligheidsmeldingen — alleen tonen als er open meldingen zijn
+      const vvRij = document.getElementById('vandaagVeiligheid');
+      if (vvRij && vvOpenCount > 0) {
+        set('vandaagVeiligheidCount', vvOpenCount);
+        vvRij.style.display = '';
+      }
 
       // Actieve werkorders lijst
       const woList = document.getElementById('woList');

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magazijnlocaties — MAMA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../assets/mama.css" />
+  <style>
+    .content { padding: 20px 24px 0; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+    .content-scroll { flex: 1; min-height: 0; padding-bottom: 20px; overflow-y: auto; }
+    .settings-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .settings-card-header { padding: 14px 18px; border-bottom: 0.5px solid var(--border); }
+    .settings-card-title { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .settings-card-title i { font-size: 16px; color: var(--accent); }
+    .settings-card-desc { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+    .list-row { display: flex; align-items: center; gap: 10px; padding: 11px 18px; border-bottom: 0.5px solid var(--border); }
+    .list-row:last-child { border-bottom: none; }
+    .list-naam { flex: 1; font-size: 13px; font-weight: 500; }
+    .list-row.inactief { opacity: 0.5; }
+    .add-row { display: flex; gap: 8px; padding: 10px 18px; border-top: 0.5px solid var(--border); background: var(--bg); }
+    .add-input { flex: 1; border: 0.5px solid var(--border-strong); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 12px; font-family: inherit; outline: none; background: var(--surface); color: var(--text); }
+    .add-input:focus { border-color: var(--accent); }
+    .empty-state { text-align: center; padding: 32px 20px; color: var(--text-3); }
+    .empty-state i { font-size: 28px; display: block; margin-bottom: 8px; opacity: 0.4; }
+    .empty-state p { font-size: 12px; }
+    .gen-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: var(--bg); border: none; cursor: pointer; text-align: left; font-family: inherit; }
+    .gen-body { padding: 16px 18px; display: none; flex-direction: column; gap: 14px; border-top: 0.5px solid var(--border); }
+    .gen-body.open { display: flex; }
+    .gen-grid { display: grid; gap: 10px; align-items: end; }
+    .gen-field { display: flex; flex-direction: column; gap: 4px; }
+    .gen-field label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+    .gen-field input, .gen-field select { border: 0.5px solid var(--border-strong); border-radius: var(--radius-sm); padding: 7px 9px; font-size: 12px; font-family: inherit; background: var(--surface); color: var(--text); outline: none; min-width: 0; }
+    .gen-field input:focus, .gen-field select:focus { border-color: var(--accent); }
+    .gen-niveau-kop { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+    .gen-niveau-kop input { accent-color: var(--accent); }
+    .gen-preview { max-height: 200px; overflow-y: auto; border: 0.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
+    .gen-preview div { padding: 5px 10px; font-size: 12px; border-bottom: 0.5px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
+    .gen-preview div:last-child { border-bottom: none; }
+    .gen-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: var(--blue-bg); color: var(--blue-text); }
+    .gen-melding { padding: 9px 12px; border-radius: var(--radius-sm); font-size: 12px; }
+    .gen-melding.warn { background: var(--amber-bg); color: var(--amber-text); }
+    .gen-melding.fout { background: var(--red-bg); color: var(--red-text); }
+    .gen-melding.ok { background: var(--green-bg); color: var(--green-text); }
+    .zoek-row { padding: 10px 18px; border-bottom: 0.5px solid var(--border); display: flex; gap: 8px; align-items: center; }
+  </style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <a class="logo-mark" href="../landing/index.html" title="Naar de MAMA-website">
+      <img src="../assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
+      <div><div class="logo-name">MAMA</div><div class="logo-sub">Maintenance Manager</div></div>
+    </a>
+  </div>
+  <div class="sidebar-section">Navigatie</div>
+  <a href="../index.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+  <a href="assets.html" class="nav-item"><i class="ti ti-building-factory-2"></i> Assets</a>
+  <a href="planning.html" class="nav-item"><i class="ti ti-calendar-event"></i> Planning</a>
+  <div class="nav-group" id="navOnderhoud">
+    <div class="nav-group-header" onclick="toggleNav('navOnderhoud')">
+      <span class="nav-group-header-left"><i class="ti ti-tool"></i> Onderhoud</span>
+      <i class="ti ti-chevron-down nav-group-chevron"></i>
+    </div>
+    <div class="nav-group-body">
+      <a href="werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders</a>
+      <a href="storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen</a>
+      <a href="veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen</a>
+      <a href="onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
+      <a href="werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
+      <a href="meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
+    </div>
+  </div>
+  <a href="onderdelen.html" class="nav-item"><i class="ti ti-box"></i> Onderdelen</a>
+  <a href="qc.html" class="nav-item"><i class="ti ti-shield-check"></i> Quality Control</a>
+  <a href="#" class="nav-item"><i class="ti ti-chart-bar"></i> Rapportages</a>
+  <div class="sidebar-section" style="margin-top:6px;">Configuratie</div>
+  <div class="nav-group" id="navGegevens">
+    <div class="nav-group-header" onclick="toggleNav('navGegevens')">
+      <span class="nav-group-header-left"><i class="ti ti-database"></i> Gegevens</span>
+      <i class="ti ti-chevron-down nav-group-chevron"></i>
+    </div>
+    <div class="nav-group-body">
+      <a href="bedrijf.html" class="nav-item nav-sub"><i class="ti ti-building"></i> Bedrijfsgegevens</a>
+      <a href="categorieen.html" class="nav-item nav-sub"><i class="ti ti-tag"></i> Categorieën</a>
+      <a href="locaties.html" class="nav-item nav-sub"><i class="ti ti-map-pin"></i> Locaties</a>
+      <a href="medewerkers.html" class="nav-item nav-sub"><i class="ti ti-sitemap"></i> Organisatie</a>
+      <a href="leveranciers.html" class="nav-item nav-sub"><i class="ti ti-truck"></i> Leveranciers</a>
+      <a href="magazijnlocaties.html" class="nav-item nav-sub active"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</a>
+      <a href="onderdeel-categorieen.html" class="nav-item nav-sub"><i class="ti ti-category"></i> Onderdeel-categorieën</a>
+    </div>
+  </div>
+  <a href="instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
+  <div class="sidebar-section" style="margin-top:6px;">Integraties</div>
+  <a href="#" class="nav-item"><i class="ti ti-brand-windows"></i> Power BI</a>
+  <a href="#" class="nav-item"><i class="ti ti-plug"></i> API & Webhooks</a>
+  <div class="sidebar-bottom">
+    <div class="user-row">
+      <div class="user-avatar">LB</div>
+      <div><div class="user-name">Leon</div><div class="user-role">Board / Owner</div></div>
+      <i class="ti ti-settings" style="font-size:15px;color:var(--text-3);margin-left:auto;cursor:pointer;"></i>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">Magazijnlocaties</div>
+      <div class="topbar-sub">Stellingen en vakken waar onderdelen liggen</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn primary" onclick="focusAdd()"><i class="ti ti-plus"></i> Nieuwe magazijnlocatie</button>
+    </div>
+  </div>
+  <div class="content">
+  <div class="content-scroll" style="display:flex;flex-direction:column;gap:16px;">
+    <div class="settings-card">
+      <button type="button" class="gen-toggle" onclick="toggleGenerator()">
+        <div>
+          <div class="settings-card-title"><i class="ti ti-wand"></i> Snel aanmaken</div>
+          <div class="settings-card-desc" id="genSub">Maak in één keer een hele stelling aan op basis van een patroon — tot vier niveaus.</div>
+        </div>
+        <i class="ti ti-chevron-down" id="genChevron" style="color:var(--text-3);transition:transform .15s;"></i>
+      </button>
+      <div class="gen-body" id="genBody">
+        <div class="gen-grid" style="grid-template-columns:1fr 110px 130px;">
+          <div class="gen-field"><label>Voorvoegsel (optioneel)</label><input id="genPrefix" placeholder="bijv. Magazijn A" oninput="updatePreview()" /></div>
+          <div class="gen-field"><label>Scheidingsteken</label><input id="genSep" value=" / " oninput="updatePreview()" /></div>
+          <div class="gen-field"><label>Getallen</label>
+            <select id="genPad" onchange="updatePreview()" title="Voorloopnullen zorgen dat 2 vóór 10 sorteert, ook in andere systemen">
+              <option value="auto" selected>Voorloopnul (01, 02…)</option>
+              <option value="geen">Zonder (1, 2…)</option>
+            </select>
+          </div>
+        </div>
+        <div id="genNiveaus" style="display:flex;flex-direction:column;gap:12px;"></div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="gen-niveau-kop">Voorbeeld</span>
+            <span class="gen-badge" id="genTeller" style="display:none;"></span>
+          </div>
+          <div id="genMelding"></div>
+          <div id="genPreview"></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="btn primary" id="genBtn" onclick="genAanmaken()" disabled><i class="ti ti-plus"></i> Aanmaken</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-card-header">
+        <div class="settings-card-title"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</div>
+        <div class="settings-card-desc">Te kiezen als opslaglocatie bij onderdelen. In gebruik? Zet op inactief in plaats van verwijderen.</div>
+      </div>
+      <div class="zoek-row">
+        <i class="ti ti-search" style="color:var(--text-3);"></i>
+        <input class="add-input" id="zoekInput" placeholder="Zoek locatie…" oninput="render()" style="background:transparent;border:none;padding:4px 0;" />
+        <span id="aantalTxt" style="font-size:11px;color:var(--text-3);white-space:nowrap;"></span>
+      </div>
+      <div id="lijst"><div class="empty-state"><i class="ti ti-loader"></i><p>Laden…</p></div></div>
+      <div class="add-row">
+        <input class="add-input" id="nieuwInput" type="text" placeholder="Nieuwe magazijnlocatie toevoegen…" maxlength="40" onkeydown="if(event.key==='Enter')voegToe()" />
+        <button class="btn primary" onclick="voegToe()"><i class="ti ti-plus"></i> Toevoegen</button>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/auth.js"></script>
+<script>
+  function toggleNav(id) {
+    const g = document.getElementById(id);
+    g.classList.toggle('collapsed');
+    localStorage.setItem(id, g.classList.contains('collapsed') ? '1' : '0');
+  }
+  document.getElementById('navOnderhoud').classList.remove('collapsed');
+  document.getElementById('navGegevens').classList.remove('collapsed');
+
+  const sb = supabase.createClient(
+    'https://upsauvbgnvgapnjlosmg.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk'
+  );
+
+  let items = [];
+
+  async function load() {
+    const [{ data: locs }, { data: inUse }] = await Promise.all([
+      sb.from('magazijnlocaties').select('id, naam, actief').order('naam'),
+      sb.from('parts').select('storage_location')
+    ]);
+    const inGebruik = new Set((inUse || []).map(r => r.storage_location).filter(Boolean));
+    items = (locs || []).map(r => ({ ...r, inGebruik: inGebruik.has(r.naam) }))
+      .sort((a, b) => natuurlijk.compare(a.naam, b.naam));
+    render();
+    updatePreview();
+  }
+
+  // Natuurlijke sortering: "Stelling 2" vóór "Stelling 10"
+  const natuurlijk = new Intl.Collator('nl', { numeric: true, sensitivity: 'base' });
+  const sleutel = n => n.trim().replace(/\s+/g, ' ').toLowerCase();
+
+  function render() {
+    const el = document.getElementById('lijst');
+    const q = sleutel(document.getElementById('zoekInput').value || '');
+    const zichtbaar = q ? items.filter(r => sleutel(r.naam).includes(q)) : items;
+    const actief = items.filter(r => r.actief !== false).length;
+    document.getElementById('aantalTxt').textContent = items.length
+      ? (q ? `${zichtbaar.length} van ${items.length}` : `${actief} actief · ${items.length - actief} inactief`) : '';
+    if (!items.length) { el.innerHTML = '<div class="empty-state"><i class="ti ti-building-warehouse"></i><p>Nog geen magazijnlocaties. Gebruik "Snel aanmaken" voor een hele stelling in één keer.</p></div>'; return; }
+    if (!zichtbaar.length) { el.innerHTML = '<div class="empty-state"><p>Geen locatie gevonden</p></div>'; return; }
+    el.innerHTML = zichtbaar.map(r => `
+      <div class="list-row${r.actief === false ? ' inactief' : ''}" id="r-${r.id}">
+        <span class="list-naam">${escHtml(r.naam)}</span>
+        <button class="pill-btn${r.actief !== false ? ' actief' : ''}" onclick="toggleActief('${r.id}',${r.actief !== false})">${r.actief !== false ? 'Actief' : 'Inactief'}</button>
+        ${!r.inGebruik ? `<button class="pill-btn danger" onclick="verwijder('${r.id}','${escHtml(r.naam).replace(/'/g,"\\'")}')">Verwijderen</button>` : ''}
+      </div>`).join('');
+  }
+
+  async function toggleActief(id, huidig) {
+    await sb.from('magazijnlocaties').update({ actief: !huidig }).eq('id', id);
+    const item = items.find(i => i.id === id);
+    if (item) { item.actief = !huidig; render(); }
+  }
+
+  async function voegToe() {
+    const inp = document.getElementById('nieuwInput');
+    const naam = inp.value.trim().replace(/\s+/g, ' ');
+    if (!naam) return;
+    const dubbel = items.find(r => sleutel(r.naam) === sleutel(naam));
+    if (dubbel) {
+      inp.style.borderColor = 'var(--red)';
+      inp.title = `Bestaat al als "${dubbel.naam}"${dubbel.actief === false ? ' (inactief)' : ''}`;
+      setTimeout(() => { inp.style.borderColor = ''; inp.title = ''; }, 2500);
+      return;
+    }
+    const { error } = await sb.from('magazijnlocaties').insert({ naam });
+    if (error) {
+      inp.style.borderColor = 'var(--red)';
+      inp.title = error.code === '23505' ? 'Bestaat al' : error.message;
+      setTimeout(() => { inp.style.borderColor = ''; inp.title = ''; }, 2000);
+      return;
+    }
+    inp.value = '';
+    await load();
+  }
+
+  async function verwijder(id, naam) {
+    if (!confirm(`"${naam}" verwijderen?`)) return;
+    await sb.from('magazijnlocaties').delete().eq('id', id);
+    items = items.filter(r => r.id !== id);
+    render();
+  }
+
+  // ── Snel aanmaken: patroon met tot vier niveaus ──
+  const MAX_LOCATIES = 500, WAARSCHUW = 100;
+  const NIVEAU_NAMEN = ['Eerste', 'Tweede', 'Derde', 'Vierde'];
+  let niveaus = [
+    { aan: true,  label: 'Stelling', type: 'getal',  van: '1', tot: '5', lijst: '' },
+    { aan: false, label: 'Vak',      type: 'letter', van: 'A', tot: 'E', lijst: '' },
+    { aan: false, label: 'Rij',      type: 'getal',  van: '1', tot: '3', lijst: '' },
+    { aan: false, label: 'Positie',  type: 'getal',  van: '1', tot: '5', lijst: '' },
+  ];
+  let genNamen = [];
+
+  function toggleGenerator() {
+    const open = document.getElementById('genBody').classList.toggle('open');
+    document.getElementById('genChevron').style.transform = open ? 'rotate(180deg)' : '';
+    if (open) { renderNiveaus(); updatePreview(); }
+  }
+
+  function renderNiveaus() {
+    document.getElementById('genNiveaus').innerHTML = niveaus.map((n, i) => {
+      if (i > 0 && !niveaus[i - 1].aan) return '';
+      const kop = `<div class="gen-niveau-kop">${i > 0 ? `<input type="checkbox" ${n.aan ? 'checked' : ''} onchange="zetNiveau(${i},'aan',this.checked)" />` : ''}${NIVEAU_NAMEN[i]} niveau</div>`;
+      if (!n.aan) return kop;
+      const bereik = n.type === 'lijst'
+        ? `<div class="gen-field" style="grid-column:span 2;"><label>Waarden (komma-gescheiden)</label><input value="${escHtml(n.lijst)}" placeholder="Boven, Midden, Onder" oninput="zetNiveau(${i},'lijst',this.value,true)" /></div>`
+        : `<div class="gen-field"><label>Van</label><input value="${escHtml(n.van)}" placeholder="${n.type === 'getal' ? '1' : 'A'}" oninput="zetNiveau(${i},'van',this.value,true)" /></div>
+           <div class="gen-field"><label>Tot</label><input value="${escHtml(n.tot)}" placeholder="${n.type === 'getal' ? '10' : 'Z'}" oninput="zetNiveau(${i},'tot',this.value,true)" /></div>`;
+      return `${kop}<div class="gen-grid" style="grid-template-columns:1fr 120px 80px 80px;">
+        <div class="gen-field"><label>Label</label><input value="${escHtml(n.label)}" placeholder="bijv. Vak" oninput="zetNiveau(${i},'label',this.value,true)" /></div>
+        <div class="gen-field"><label>Type</label>
+          <select onchange="zetNiveau(${i},'type',this.value)">
+            <option value="getal"${n.type === 'getal' ? ' selected' : ''}>Getal</option>
+            <option value="letter"${n.type === 'letter' ? ' selected' : ''}>Letter</option>
+            <option value="lijst"${n.type === 'lijst' ? ' selected' : ''}>Eigen lijst</option>
+          </select>
+        </div>
+        ${bereik}
+      </div>`;
+    }).join('');
+  }
+
+  // stil = alleen preview bijwerken (cursor in het veld behouden)
+  function zetNiveau(i, veld, waarde, stil = false) {
+    niveaus[i][veld] = waarde;
+    if (veld === 'aan' && !waarde) for (let j = i + 1; j < niveaus.length; j++) niveaus[j].aan = false;
+    if (veld === 'type') {
+      if (waarde === 'getal')  { niveaus[i].van = '1'; niveaus[i].tot = '5'; }
+      if (waarde === 'letter') { niveaus[i].van = 'A'; niveaus[i].tot = 'E'; }
+    }
+    if (!stil) renderNiveaus();
+    updatePreview();
+  }
+
+  function bereik(n) {
+    if (n.type === 'lijst') return n.lijst.split(',').map(x => x.trim()).filter(Boolean);
+    if (n.type === 'letter') {
+      const f = (n.van || '').trim().toUpperCase().charCodeAt(0), t = (n.tot || '').trim().toUpperCase().charCodeAt(0);
+      if (!(f >= 65 && f <= 90 && t >= 65 && t <= 90) || f > t) return [];
+      return Array.from({ length: t - f + 1 }, (_, k) => String.fromCharCode(f + k));
+    }
+    const f = parseInt(n.van, 10), t = parseInt(n.tot, 10);
+    if (isNaN(f) || isNaN(t) || f > t || t - f > MAX_LOCATIES) return [];
+    const breedte = document.getElementById('genPad').value === 'auto' ? Math.max(2, String(t).length) : 0;
+    return Array.from({ length: t - f + 1 }, (_, k) => String(f + k).padStart(breedte, '0'));
+  }
+
+  function updatePreview() {
+    if (!document.getElementById('genBody').classList.contains('open')) return;
+    const actief = niveaus.filter(n => n.aan);
+    const reeksen = actief.map(bereik);
+    const prefix = document.getElementById('genPrefix').value.trim();
+    const sep = document.getElementById('genSep').value || ' ';
+    genNamen = [];
+    if (actief.length && reeksen.every(r => r.length)) {
+      const totaal = reeksen.reduce((m, r) => m * r.length, 1);
+      if (totaal <= MAX_LOCATIES) {
+        let combos = [[]];
+        actief.forEach((n, i) => {
+          combos = combos.flatMap(c => reeksen[i].map(v => [...c, `${n.label.trim()} ${v}`.trim()]));
+        });
+        genNamen = combos.map(c => [prefix, ...c].filter(Boolean).join(sep).replace(/\s+/g, ' ').trim());
+      } else {
+        genNamen = null; // te veel
+        toonGen(totaal);
+        return;
+      }
+    }
+    toonGen(genNamen.length);
+  }
+
+  function toonGen(totaal) {
+    const teller = document.getElementById('genTeller');
+    const melding = document.getElementById('genMelding');
+    const preview = document.getElementById('genPreview');
+    const btn = document.getElementById('genBtn');
+    teller.style.display = totaal ? '' : 'none';
+    teller.textContent = `${totaal} locatie${totaal !== 1 ? 's' : ''}`;
+
+    if (genNamen === null) {
+      melding.innerHTML = `<div class="gen-melding fout">Te veel locaties (${totaal}). Maximaal ${MAX_LOCATIES} per keer — verklein een bereik of maak het in delen aan.</div>`;
+      preview.innerHTML = ''; btn.disabled = true; btn.innerHTML = '<i class="ti ti-plus"></i> Aanmaken';
+      return;
+    }
+    if (!genNamen.length) {
+      melding.innerHTML = '';
+      preview.innerHTML = '<div style="font-size:12px;color:var(--text-3);font-style:italic;">Vul een geldig bereik in om een voorbeeld te zien.</div>';
+      btn.disabled = true; btn.innerHTML = '<i class="ti ti-plus"></i> Aanmaken';
+      return;
+    }
+    // Dubbelen: hoofdletter- en spatie-ongevoelig, tegen bestaande én binnen de reeks zelf
+    const bestaand = new Map(items.map(r => [sleutel(r.naam), r]));
+    const gezien = new Set();
+    const regels = genNamen.map(n => {
+      const k = sleutel(n);
+      const b = bestaand.get(k);
+      const dubbel = gezien.has(k); gezien.add(k);
+      return { naam: n, status: b ? (b.actief === false ? 'bestaat (inactief)' : 'bestaat al') : dubbel ? 'dubbel in reeks' : '' };
+    });
+    const nieuw = regels.filter(r => !r.status).length;
+    const over = regels.length - nieuw;
+    melding.innerHTML = [
+      totaal > WAARSCHUW ? `<div class="gen-melding warn">Let op: je maakt ${nieuw} locaties aan. Controleer het bereik — eenmaal in gebruik kun je ze alleen nog op inactief zetten.</div>` : '',
+      over ? `<div class="gen-melding warn" style="margin-top:4px;">${over} worden overgeslagen omdat ze al bestaan.</div>` : '',
+    ].join('');
+    preview.innerHTML = `<div class="gen-preview">${regels.map(r =>
+      `<div style="${r.status ? 'color:var(--text-3);' : ''}"><span>${escHtml(r.naam)}</span>${r.status ? `<span style="font-size:10px;">${r.status}</span>` : ''}</div>`).join('')}</div>`;
+    btn.disabled = !nieuw;
+    btn.innerHTML = `<i class="ti ti-plus"></i> ${nieuw} locatie${nieuw !== 1 ? 's' : ''} aanmaken`;
+  }
+
+  async function genAanmaken() {
+    if (!genNamen?.length) return;
+    const bestaand = new Set(items.map(r => sleutel(r.naam)));
+    const gezien = new Set();
+    const nieuw = genNamen.filter(n => {
+      const k = sleutel(n);
+      if (bestaand.has(k) || gezien.has(k)) return false;
+      gezien.add(k); return true;
+    });
+    if (!nieuw.length) return;
+    if (nieuw.length > WAARSCHUW && !confirm(`${nieuw.length} magazijnlocaties aanmaken?`)) return;
+    const btn = document.getElementById('genBtn');
+    btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Aanmaken…';
+    // Eén insert; een gelijktijdig aangemaakte naam wordt overgeslagen i.p.v. de hele batch te laten falen
+    const { data, error } = await sb.from('magazijnlocaties')
+      .upsert(nieuw.map(naam => ({ naam })), { onConflict: 'tenant_id,naam', ignoreDuplicates: true })
+      .select('id');
+    if (error) {
+      document.getElementById('genMelding').innerHTML = `<div class="gen-melding fout">Aanmaken mislukt: ${escHtml(error.message)}</div>`;
+      btn.disabled = false; btn.innerHTML = `<i class="ti ti-plus"></i> ${nieuw.length} locaties aanmaken`;
+      return;
+    }
+    const aangemaakt = (data || []).length;
+    await load();
+    const overgeslagen = genNamen.length - aangemaakt;
+    document.getElementById('genMelding').innerHTML =
+      `<div class="gen-melding ok">${aangemaakt} locatie${aangemaakt !== 1 ? 's' : ''} aangemaakt${overgeslagen ? ` · ${overgeslagen} overgeslagen (bestonden al)` : ''}.</div>`;
+  }
+
+  function focusAdd() { document.getElementById('nieuwInput').focus(); }
+  function escHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  load();
+</script>
+</body>
+</html>

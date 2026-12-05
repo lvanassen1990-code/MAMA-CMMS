@@ -71,13 +71,13 @@
 
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-mark">
+    <a class="logo-mark" href="../landing/index.html" title="Naar de MAMA-website">
       <img src="../assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
       <div>
         <div class="logo-name">MAMA</div>
         <div class="logo-sub">Maintenance Manager</div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="sidebar-section">Navigatie</div>
   <a href="../index.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
@@ -91,6 +91,7 @@
     <div class="nav-group-body">
       <a href="werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders</a>
       <a href="storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen</a>
+      <a href="veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen</a>
       <a href="onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
       <a href="werkinstructies.html" class="nav-item nav-sub active"><i class="ti ti-list-check"></i> Werkinstructies</a>
       <a href="meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
@@ -111,6 +112,8 @@
       <a href="locaties.html" class="nav-item nav-sub"><i class="ti ti-map-pin"></i> Locaties</a>
       <a href="medewerkers.html" class="nav-item nav-sub"><i class="ti ti-sitemap"></i> Organisatie</a>
       <a href="leveranciers.html" class="nav-item nav-sub"><i class="ti ti-truck"></i> Leveranciers</a>
+      <a href="magazijnlocaties.html" class="nav-item nav-sub"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</a>
+      <a href="onderdeel-categorieen.html" class="nav-item nav-sub"><i class="ti ti-category"></i> Onderdeel-categorieën</a>
     </div>
   </div>
   <a href="instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
@@ -306,6 +309,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/auth.js"></script>
 <script>
   function toggleNavOnderhoud() {
     const g = document.getElementById('navOnderhoud');
@@ -319,8 +323,8 @@
   })();
 </script>
 <script>
-  const SUPABASE_URL = 'https://mtghxnllimxhlnjtshjq.supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10Z2h4bmxsaW14aGxuanRzaGpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkzNTYsImV4cCI6MjA5NDAwNTM1Nn0.YmBzRCMEmTbqFhRiHjdRpEJ0H-HxncJx-8_VNKhb_S8';
+  const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let allWI = [], drawerWI = null, drawerItems = [], allEenheden = [], allMeters = [], allAssets = [];
@@ -337,7 +341,7 @@
   }
 
   async function loadEenheden() {
-    const { data } = await sb.from('eenheden').select('naam').order('naam');
+    const { data } = await sb.from('eenheden').select('naam').neq('soort', 'voorraad').order('naam');
     allEenheden = (data || []).map(e => e.naam);
   }
 
@@ -405,8 +409,9 @@
   async function updateKPIs() {
     document.getElementById('kpiTotaal').textContent = allWI.length;
     document.getElementById('kpiActief').textContent = allWI.filter(w => w.actief).length;
-    const { count } = await sb.from('plan_werkinstructies').select('id', { count: 'exact', head: true });
-    document.getElementById('kpiGekoppeld').textContent = count ?? 0;
+    // Aantal instructies dat aan minstens één plan gekoppeld is (ontkoppelde tellen niet)
+    const { data } = await sb.from('plan_werkinstructies').select('instructie_id').eq('actief', true);
+    document.getElementById('kpiGekoppeld').textContent = new Set((data || []).map(r => r.instructie_id)).size;
   }
 
   function renderTable() {
@@ -635,13 +640,15 @@
   async function loadGekoppeldePlannen() {
     const pane = document.getElementById('tabPlannen');
     pane.innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0;">Laden...</div>';
-    const { data } = await sb.from('plan_werkinstructies').select('maintenance_plans(id, naam)').eq('instructie_id', drawerWI.id);
+    const { data } = await sb.from('plan_werkinstructies').select('maintenance_plans(id, naam, is_active)').eq('instructie_id', drawerWI.id).eq('actief', true);
     const plannen = (data || []).map(r => r.maintenance_plans).filter(Boolean);
     if (!plannen.length) {
-      pane.innerHTML = '<div class="empty-msg"><i class="ti ti-clipboard-text"></i>Geen onderhoudsplannen gekoppeld.</div>';
+      pane.innerHTML = '<div class="empty-msg"><i class="ti ti-clipboard-text"></i>Geen onderhoudsplannen gekoppeld.<br><span style="font-size:11px;">Koppelen doe je in het onderhoudsplan zelf.</span></div>';
       return;
     }
-    pane.innerHTML = plannen.map(p => `<div class="plan-row"><i class="ti ti-clipboard-text" style="color:var(--text-3);"></i><span>${p.naam}</span></div>`).join('');
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    pane.innerHTML = `<div style="font-size:11px;color:var(--text-3);padding:4px 0 6px;">Wijzigingen aan deze instructie gelden voor nieuwe werkorders van ${plannen.length === 1 ? 'dit plan' : 'deze ' + plannen.length + ' plannen'}. Bestaande werkorders houden hun versie.</div>`
+      + plannen.map(p => `<a class="plan-row" href="onderhoudsplannen.html?plan=${p.id}" style="text-decoration:none;"><i class="ti ti-clipboard-text" style="color:var(--text-3);"></i><span style="flex:1;">${esc(p.naam)}</span>${p.is_active === false ? '<span style="font-size:10px;color:var(--text-3);">inactief</span>' : ''}<i class="ti ti-arrow-right" style="color:var(--text-3);"></i></a>`).join('');
   }
 
   async function toggleActief() {

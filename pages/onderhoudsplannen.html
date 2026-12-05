@@ -6,7 +6,7 @@
   <title>Onderhoudsplannen — MAMA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
   <link rel="stylesheet" href="../assets/mama.css" />
   <style>
     /* Content */
@@ -138,10 +138,10 @@
 
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-mark">
+    <a class="logo-mark" href="../landing/index.html" title="Naar de MAMA-website">
       <img src="../assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
       <div><div class="logo-name">MAMA</div><div class="logo-sub">Maintenance Manager</div></div>
-    </div>
+    </a>
   </div>
   <div class="sidebar-section">Navigatie</div>
   <a href="../index.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
@@ -155,6 +155,7 @@
     <div class="nav-group-body">
       <a href="werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders <span class="nav-badge" id="woBadge"></span></a>
       <a href="storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen <span class="nav-badge" id="storingenBadge"></span></a>
+      <a href="veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen <span class="nav-badge" id="vvBadge"></span></a>
       <a href="onderhoudsplannen.html" class="nav-item nav-sub active"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
       <a href="werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
       <a href="meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
@@ -175,6 +176,8 @@
       <a href="locaties.html" class="nav-item nav-sub"><i class="ti ti-map-pin"></i> Locaties</a>
       <a href="medewerkers.html" class="nav-item nav-sub"><i class="ti ti-sitemap"></i> Organisatie</a>
       <a href="leveranciers.html" class="nav-item nav-sub"><i class="ti ti-truck"></i> Leveranciers</a>
+      <a href="magazijnlocaties.html" class="nav-item nav-sub"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</a>
+      <a href="onderdeel-categorieen.html" class="nav-item nav-sub"><i class="ti ti-category"></i> Onderdeel-categorieën</a>
     </div>
   </div>
   <a href="instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
@@ -240,14 +243,6 @@
       <input type="hidden" id="fPlanId" />
       <div class="form-row">
         <div class="form-field full">
-          <label class="form-label">Asset</label>
-          <select class="form-input" id="fPlanAsset" onchange="renderTaskEditor();vulTriggerMeterDropdown()">
-            <option value="">— Selecteer asset —</option>
-          </select>
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-field full">
           <label class="form-label">Naam van het plan</label>
           <input class="form-input" id="fPlanName" placeholder="bijv. Kwartaal groot onderhoud" />
         </div>
@@ -304,7 +299,12 @@
         <input class="form-input" id="fPlanDuration" type="number" min="15" step="15" placeholder="bijv. 120" />
       </div>
       <div class="form-field full">
-        <label class="form-label">Taken / checklist</label>
+        <label class="form-label">Werkinstructies <span style="font-weight:400;color:var(--text-3);">— standaardprocedures die op elke werkorder komen</span></label>
+        <input class="form-input" id="fWiZoek" placeholder="Zoek werkinstructie…" oninput="renderWiPicker()" style="margin-bottom:4px;" />
+        <div id="wiPicker" style="display:flex;flex-direction:column;gap:2px;max-height:180px;overflow-y:auto;border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:2px;"></div>
+      </div>
+      <div class="form-field full">
+        <label class="form-label">Taken / checklist <span style="font-weight:400;color:var(--text-3);">— specifiek werk voor dit plan</span></label>
         <div class="task-editor" id="taskEditor"></div>
         <button type="button" class="add-task-btn" onclick="addTaskRow()"><i class="ti ti-plus"></i> Taak toevoegen</button>
       </div>
@@ -324,36 +324,12 @@
       <button class="modal-close" onclick="closeModal('linkModal')"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
-      <p style="font-size:12px;color:var(--text-2);margin-bottom:4px;">Selecteer de assets waaraan je dit plan wilt koppelen:</p>
+      <p style="font-size:12px;color:var(--text-2);margin-bottom:4px;">Selecteer de assets waarop dit plan van toepassing is. Elk asset krijgt een eigen vervaldatum en meterstand. Bestaande assets houden hun planning.</p>
       <div id="assetCheckList" style="display:flex;flex-direction:column;gap:2px;max-height:340px;overflow-y:auto;"></div>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('linkModal')">Annuleren</button>
       <button class="btn primary" id="saveLinkBtn" onclick="saveLinks()"><i class="ti ti-link"></i> Koppeling opslaan</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: Dupliceer plan -->
-<div class="modal-overlay" id="dupModal" onclick="handleOverlay(event,'dupModal')">
-  <div class="modal" style="width:400px;">
-    <div class="modal-header">
-      <div class="modal-title">Plan dupliceren</div>
-      <button class="modal-close" onclick="closeModal('dupModal')"><i class="ti ti-x"></i></button>
-    </div>
-    <div class="modal-body">
-      <input type="hidden" id="dupPlanId" />
-      <p style="font-size:12px;color:var(--text-2);margin-bottom:8px;">Selecteer het asset waarvoor je dit plan wilt kopiëren:</p>
-      <div class="form-field full">
-        <label class="form-label">Asset</label>
-        <select class="form-input" id="dupAsset">
-          <option value="">— Selecteer asset —</option>
-        </select>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" onclick="closeModal('dupModal')">Annuleren</button>
-      <button class="btn primary" id="saveDupBtn" onclick="saveDuplicate()"><i class="ti ti-copy"></i> Dupliceren</button>
     </div>
   </div>
 </div>
@@ -368,7 +344,7 @@
     <div class="modal-body">
       <div class="form-field full">
         <label class="form-label">Asset</label>
-        <input class="form-input" id="qmAsset" readonly style="color:var(--text-2);background:var(--bg);" />
+        <select class="form-input" id="qmAsset"></select>
       </div>
       <div class="form-row">
         <div class="form-field">
@@ -396,6 +372,8 @@
 
 <script src="../assets/search-select.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/auth.js"></script>
+<script src="../assets/pm.js"></script>
 <script>
   function toggleNavOnderhoud() {
     const g = document.getElementById('navOnderhoud');
@@ -409,11 +387,12 @@
   })();
 </script>
 <script>
-  const SUPABASE_URL = 'https://mtghxnllimxhlnjtshjq.supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10Z2h4bmxsaW14aGxuanRzaGpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkzNTYsImV4cCI6MjA5NDAwNTM1Nn0.YmBzRCMEmTbqFhRiHjdRpEJ0H-HxncJx-8_VNKhb_S8';
+  const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  let plans = [], allAssets = [], allMeters = [], allEenheden = [], selectedPlan = null;
+  let plans = [], allAssets = [], allMeters = [], allEenheden = [], allLinks = [], selectedPlan = null;
+  let allWerkinstructies = [], allPlanWI = [];
   let showActief = true, showInactief = false;
 
   function togglePlanChip(btn, key) {
@@ -445,9 +424,7 @@
 
   /* ── Quick meter aanmaken ── */
   function openQuickMeterModal() {
-    const assetId = document.getElementById('fPlanAsset').value;
-    const asset = allAssets.find(a => a.asset_id === assetId);
-    document.getElementById('qmAsset').value = asset ? `${asset.name} (${asset.asset_id})` : '— Selecteer eerst een asset in het plan —';
+    vulAssetDropdown('qmAsset');
     document.getElementById('qmNaam').value = '';
     document.getElementById('qmBeginstand').value = '0';
     const sel = document.getElementById('qmEenheid');
@@ -458,8 +435,8 @@
   }
 
   async function saveQuickMeter() {
-    const assetId = document.getElementById('fPlanAsset').value;
-    if (!assetId) { alert('Selecteer eerst een asset in het plan.'); return; }
+    const assetId = document.getElementById('qmAsset').value;
+    if (!assetId) { alert('Selecteer een asset voor de meter.'); return; }
     const naam  = document.getElementById('qmNaam').value.trim();
     const eenheid = document.getElementById('qmEenheid').value.trim();
     const beginstand = parseFloat(document.getElementById('qmBeginstand').value) || 0;
@@ -498,14 +475,15 @@
       allAssets.map(a => `<option value="${a.asset_id}"${a.asset_id === huidig ? ' selected' : ''}>${escHtml(a.name)} (${a.asset_id})</option>`).join('');
   }
 
-  function getFilteredMeters() {
-    const assetId = document.getElementById('fPlanAsset')?.value;
-    if (!assetId) return allMeters;
-    return allMeters.filter(m => m.asset_id === assetId);
+  // Een plan is een sjabloon: meters worden op naam gekozen, per asset opgezocht bij gebruik
+  function getMeterNamen() {
+    const perNaam = new Map();
+    allMeters.forEach(m => { if (!perNaam.has(m.naam)) perNaam.set(m.naam, { naam: m.naam, eenheid: m.eenheid }); });
+    return [...perNaam.values()].sort((a, b) => a.naam.localeCompare(b.naam));
   }
 
   function vulTriggerMeterDropdown(huidig = '') {
-    const meters = getFilteredMeters();
+    const meters = getMeterNamen();
     const sel = document.getElementById('fTriggerMeter');
     if (!sel) return;
     sel.innerHTML = '<option value="">— Selecteer meter —</option>' +
@@ -535,23 +513,41 @@
     return 'kalender';
   }
 
+  function heeftKalender(p) { return !!p.interval_days; }
+
   async function loadAll() {
-    const [{ data: p }, { data: a }, { data: m }, { data: e }] = await Promise.all([
+    const [{ data: p }, { data: a }, { data: m }, { data: e }, { data: l }, { data: wi }, { data: pwi }] = await Promise.all([
       sb.from('maintenance_plans').select('*, maintenance_tasks(*)').order('name'),
       sb.from('assets').select('asset_id, name, location, status').neq('status','Afgeschreven').order('name'),
-      sb.from('meters').select('id, naam, eenheid, asset_id').order('naam'),
-      sb.from('eenheden').select('naam').order('naam'),
+      sb.from('meters').select('id, naam, eenheid, asset_id, huidige_stand').order('naam'),
+      sb.from('eenheden').select('naam').neq('soort', 'voorraad').order('naam'),
+      sb.from('asset_maintenance_plans').select('id, plan_id, asset_id, next_due, meter_trigger_stand, actief, ontkoppeld_op'),
+      sb.from('werkinstructies').select('id, naam, omschrijving, versie, actief, werkinstructie_items(count)').order('naam'),
+      sb.from('plan_werkinstructies').select('id, plan_id, instructie_id, actief, created_at').order('created_at'),
     ]);
     plans = p || [];
     allAssets = a || [];
     allMeters = m || [];
     allEenheden = (e || []).map(x => x.naam);
-    vulAssetDropdown('fPlanAsset');
-    vulAssetDropdown('dupAsset');
+    allLinks = l || [];
+    allWerkinstructies = wi || [];
+    allPlanWI = pwi || [];
+    if (selectedPlan) selectedPlan = plans.find(x => x.id === selectedPlan.id) || null;
     const actief = plans.filter(x => x.is_active !== false).length;
     document.getElementById('topbarSub').textContent = `${actief} actieve plannen · ${plans.length - actief} inactief`;
     renderPlansList();
   }
+
+  function actieveLinks(planId) {
+    return allLinks.filter(l => l.plan_id === planId && l.actief !== false);
+  }
+
+  // Actief gekoppelde werkinstructies van een plan, in koppelvolgorde
+  function planInstructies(planId) {
+    return allPlanWI.filter(k => k.plan_id === planId && k.actief !== false)
+      .map(k => allWerkinstructies.find(w => w.id === k.instructie_id)).filter(Boolean);
+  }
+  function wiItemCount(w) { return w?.werkinstructie_items?.[0]?.count ?? 0; }
 
   function renderPlansList() {
     const el = document.getElementById('plansList');
@@ -571,22 +567,26 @@
     }
     el.innerHTML = visible.map(p => {
       const taskCount = (p.maintenance_tasks || []).length;
+      const assetCount = actieveLinks(p.id).length;
       const isActive = p.is_active !== false;
       const sel = selectedPlan && selectedPlan.id === p.id ? 'selected' : '';
       return `<div class="plan-card ${sel}${isActive ? '' : ' inactive'}" onclick="selectPlan('${p.id}')">
         <div class="plan-card-header">
-          <div class="plan-name">${p.name}</div>
+          <div class="plan-name">${escHtml(p.name)}</div>
           <div style="display:flex;gap:4px;">
             <button class="btn" style="padding:4px 9px;font-size:14px;" title="Dupliceren" onclick="event.stopPropagation();dupliceerPlan('${p.id}')"><i class="ti ti-copy"></i></button>
             <button class="btn" style="padding:4px 9px;font-size:14px;" title="Bewerken" onclick="event.stopPropagation();editPlan('${p.id}')"><i class="ti ti-pencil"></i></button>
           </div>
         </div>
-        <div class="plan-desc">${p.description || '—'}</div>
+        <div class="plan-desc">${escHtml(p.description || '—')}</div>
         <div class="plan-meta">
           ${!isActive ? '<span class="inactive-badge">Inactief</span>' : ''}
-          <span class="interval-badge"><i class="ti ti-refresh" style="font-size:10px;"></i> ${p.interval_type}</span>
+          ${heeftKalender(p) ? `<span class="interval-badge"><i class="ti ti-refresh" style="font-size:10px;"></i> ${escHtml(p.interval_type)}</span>` : ''}
+          ${p.meter_naam ? `<span class="interval-badge"><i class="ti ti-gauge" style="font-size:10px;"></i> ${escHtml(p.meter_naam)}</span>` : ''}
           ${p.estimated_duration ? `<span class="duration-badge"><i class="ti ti-clock" style="font-size:10px;"></i> ${p.estimated_duration} min</span>` : ''}
           <span class="task-count"><i class="ti ti-checklist" style="font-size:12px;"></i> ${taskCount} taken</span>
+          ${planInstructies(p.id).length ? `<span class="task-count"><i class="ti ti-list-check" style="font-size:12px;"></i> ${planInstructies(p.id).length} instructie${planInstructies(p.id).length !== 1 ? 's' : ''}</span>` : ''}
+          <span class="task-count"><i class="ti ti-building-factory-2" style="font-size:12px;"></i> ${assetCount} asset${assetCount !== 1 ? 's' : ''}</span>
         </div>
       </div>`;
     }).join('');
@@ -600,20 +600,40 @@
 
   async function renderDetail() {
     const p = selectedPlan;
+    if (!p) return;
     const dc = document.getElementById('detailCol');
     dc.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-3);"><i class="ti ti-loader" style="animation:spin 1s linear infinite;font-size:20px;"></i></div>`;
 
-    const [{ data: link }, { data: genWOs }] = await Promise.all([
-      p.asset_id
-        ? sb.from('asset_maintenance_plans').select('next_due').eq('plan_id', p.id).eq('asset_id', p.asset_id).maybeSingle()
-        : Promise.resolve({ data: null }),
-      sb.from('werkorders').select('id, wo_number, status, created_at, description').eq('plan_id', p.id).order('created_at', { ascending: false }),
-    ]);
+    const { data: genWOs } = await sb.from('werkorders')
+      .select('id, wo_number, status, created_at, description, asset_id')
+      .eq('plan_id', p.id).order('created_at', { ascending: false });
 
-    const asset = allAssets.find(a => a.asset_id === p.asset_id);
+    const links = actieveLinks(p.id);
     const tasks = (p.maintenance_tasks || []).sort((a,b) => a.order_nr - b.order_nr);
+    const instructies = planInstructies(p.id);
     const isActive = p.is_active !== false;
-    const [dueCls2, dueTxt] = dueCls(link?.next_due);
+    const eenh = allMeters.find(x => x.naam === p.meter_naam)?.eenheid || 'eenheden';
+
+    const linkRows = links
+      .map(l => ({ l, asset: allAssets.find(a => a.asset_id === l.asset_id) }))
+      .sort((x, y) => (x.l.next_due || '9999').localeCompare(y.l.next_due || '9999'))
+      .map(({ l, asset }) => {
+        const [dc2, dt] = dueCls(l.next_due);
+        const meterTxt = p.meter_naam && p.meter_drempel
+          ? `<span style="font-size:11px;color:var(--text-2);white-space:nowrap;" title="Volgende meter-werkorder"><i class="ti ti-gauge"></i> ${(l.meter_trigger_stand || 0) + p.meter_drempel} ${escHtml(eenh)}</span>`
+          : '';
+        return `<div class="linked-row">
+          <div class="dot ${asset ? dotClass(asset.status) : 'dot-red'}"></div>
+          <div style="flex:1;min-width:0;">
+            <div class="linked-name">${escHtml(asset?.name || l.asset_id)}</div>
+            <div class="linked-sub">${escHtml(l.asset_id)} · ${escHtml(asset?.location || '—')}</div>
+          </div>
+          ${meterTxt}
+          ${heeftKalender(p) ? `<span class="linked-due ${dc2}">${l.next_due ? dt : '—'}</span>` : ''}
+          ${isActive ? `<button class="btn" style="padding:3px 8px;font-size:12px;" title="Nu een werkorder aanmaken voor dit asset" onclick="genereerWerkorder('${p.id}','${l.id}')"><i class="ti ti-bolt"></i></button>` : ''}
+          <button class="btn" style="padding:3px 8px;font-size:12px;" title="Ontkoppelen (planning stopt, historie blijft)" onclick="ontkoppel('${l.id}')"><i class="ti ti-unlink"></i></button>
+        </div>`;
+      }).join('');
 
     dc.innerHTML = `
       <div class="card">
@@ -627,28 +647,52 @@
               </label>
               <span class="toggle-label">${isActive ? 'Actief' : 'Inactief'}</span>
             </label>
-            ${isActive && p.asset_id ? `<button class="btn" onclick="genereerWerkorder('${p.id}')"><i class="ti ti-bolt"></i> Genereer werkorder</button>` : ''}
             <button class="btn" onclick="editPlan('${p.id}')"><i class="ti ti-pencil"></i> Bewerken</button>
           </div>
         </div>
         <div class="card-body">
           <div class="info-grid" style="margin-bottom:14px;">
-            <div class="info-item"><div class="info-label">Interval</div><div class="info-value">${p.interval_type}</div></div>
-            <div class="info-item"><div class="info-label">Elke N dagen</div><div class="info-value">${p.interval_days}</div></div>
+            <div class="info-item"><div class="info-label">Interval</div><div class="info-value">${heeftKalender(p) ? escHtml(p.interval_type) : '—'}</div></div>
+            <div class="info-item"><div class="info-label">Elke N dagen</div><div class="info-value">${p.interval_days || '—'}</div></div>
             <div class="info-item"><div class="info-label">Geschatte tijd</div><div class="info-value">${p.estimated_duration ? p.estimated_duration + ' min' : '—'}</div></div>
           </div>
-          ${p.meter_naam && p.meter_drempel ? (() => {
-            const m = allMeters.find(x => x.naam === p.meter_naam && x.asset_id === p.asset_id);
-            const eenh = m?.eenheid || 'eenheden';
-            return `<div style="background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:12px;margin-bottom:10px;">
+          ${p.meter_naam && p.meter_drempel ? `<div style="background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:12px;margin-bottom:10px;">
             <i class="ti ti-gauge" style="font-size:16px;color:var(--accent);flex-shrink:0;"></i>
             <div>
               <div style="font-weight:500;">Meter-trigger actief</div>
-              <div style="color:var(--text-2);">${escHtml(p.meter_naam)} — elke ${p.meter_drempel} ${escHtml(eenh)} · volgende op ${(p.meter_trigger_stand || 0) + p.meter_drempel} ${escHtml(eenh)}</div>
+              <div style="color:var(--text-2);">${escHtml(p.meter_naam)} — elke ${p.meter_drempel} ${escHtml(eenh)}, per asset bijgehouden</div>
             </div>
-          </div>`;
-          })() : ''}
+          </div>` : ''}
           ${p.description ? `<p style="font-size:12px;color:var(--text-2);">${escHtml(p.description)}</p>` : ''}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ti ti-building-factory-2"></i> Gekoppelde assets (${links.length})</div>
+          <button class="btn" onclick="openLinkModal('${p.id}')"><i class="ti ti-link"></i> Koppelen</button>
+        </div>
+        <div class="card-body">
+          ${links.length ? linkRows
+          : `<p style="font-size:12px;color:var(--text-3);">Nog geen assets gekoppeld. Zonder koppeling maakt dit plan geen werkorders aan.</p>`}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ti ti-list-check"></i> Werkinstructies (${instructies.length})</div>
+          <button class="btn" onclick="editPlan('${p.id}')"><i class="ti ti-pencil"></i> Wijzigen</button>
+        </div>
+        <div class="card-body">
+          ${instructies.length ? `<div class="task-list">${instructies.map(w => `
+            <div class="task-item">
+              <i class="ti ti-list-check" style="color:var(--text-3);"></i>
+              <span class="task-text"><a href="werkinstructies.html" style="color:inherit;text-decoration:none;">${escHtml(w.naam)}</a>
+                <span style="font-size:10px;color:var(--text-3);margin-left:6px;">v${w.versie || 1} · ${wiItemCount(w)} punten</span>
+                ${w.actief === false ? '<span class="inactive-badge" style="margin-left:6px;">Inactief — gaat niet mee op nieuwe WO\'s</span>' : ''}
+              </span>
+            </div>`).join('')}</div>`
+          : `<p style="font-size:12px;color:var(--text-3);">Geen werkinstructies gekoppeld. Koppel een standaardprocedure (bijv. LOTO, smeren) zodat die automatisch op elke werkorder van dit plan komt.</p>`}
         </div>
       </div>
 
@@ -668,23 +712,6 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title"><i class="ti ti-building-factory-2"></i> Gekoppeld asset</div>
-        </div>
-        <div class="card-body">
-          ${asset ? `<div class="linked-row">
-            <div class="dot ${dotClass(asset.status)}"></div>
-            <div style="flex:1;">
-              <div class="linked-name">${escHtml(asset.name)}</div>
-              <div class="linked-sub">${asset.asset_id} · ${asset.location || '—'}</div>
-            </div>
-            <span class="linked-due ${dueCls2}">${link?.next_due ? dueTxt : '—'}</span>
-          </div>`
-          : `<p style="font-size:12px;color:var(--text-3);">Geen asset gekoppeld. Bewerk het plan om een asset te selecteren.</p>`}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
           <div class="card-title"><i class="ti ti-clipboard-list"></i> Gegenereerde werkorders (${(genWOs||[]).length})</div>
         </div>
         <div class="card-body" style="padding:0;">
@@ -692,10 +719,12 @@
             const isLast = idx === genWOs.length - 1;
             const statusColor = wo.status === 'Voltooid' ? 'var(--green-text)' : wo.status === 'Geannuleerd' ? 'var(--text-3)' : wo.status === 'In uitvoering' ? 'var(--amber-text)' : 'var(--blue-text)';
             const date = wo.created_at ? new Date(wo.created_at).toLocaleDateString('nl-NL', {day:'numeric',month:'short',year:'numeric'}) : '—';
+            const assetNaam = allAssets.find(a => a.asset_id === wo.asset_id)?.name || wo.asset_id || '';
             return `<div style="display:flex;align-items:center;gap:10px;padding:9px 16px;${isLast ? '' : 'border-bottom:0.5px solid var(--border);'}">
               <div style="flex:1;">
                 <a href="werkorders.html?wo=${wo.id}" style="font-size:12px;font-weight:500;color:var(--accent);text-decoration:none;background:var(--blue-bg);border:0.5px solid var(--accent);border-radius:6px;padding:2px 8px;margin-right:6px;white-space:nowrap;">${escHtml(wo.wo_number)} <i class="ti ti-arrow-right" style="font-size:10px;"></i></a>
-                <span style="font-size:11px;color:var(--text-3);">${date}</span>
+                <span style="font-size:11px;color:var(--text-2);">${escHtml(assetNaam)}</span>
+                <span style="font-size:11px;color:var(--text-3);margin-left:6px;">${date}</span>
               </div>
               <span style="font-size:11px;font-weight:500;color:${statusColor};">${escHtml(wo.status)}</span>
             </div>`;
@@ -707,6 +736,64 @@
 
   /* ── Plan modal ── */
   let taskRows = [];
+  let wiSelectie = [];   // geselecteerde instructie-ids, in volgorde van aanvinken
+
+  function renderWiPicker() {
+    const q = (document.getElementById('fWiZoek').value || '').toLowerCase();
+    const zichtbaar = allWerkinstructies.filter(w =>
+      (w.actief !== false || wiSelectie.includes(w.id)) &&
+      (!q || w.naam.toLowerCase().includes(q) || (w.omschrijving || '').toLowerCase().includes(q)));
+    const el = document.getElementById('wiPicker');
+    if (!allWerkinstructies.length) {
+      el.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--text-3);">Nog geen werkinstructies. Maak ze aan onder <a href="werkinstructies.html">Werkinstructies</a>.</div>`;
+      return;
+    }
+    // Geselecteerde bovenaan, in volgorde
+    zichtbaar.sort((a, b) => {
+      const ia = wiSelectie.indexOf(a.id), ib = wiSelectie.indexOf(b.id);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      if (ia >= 0) return -1; if (ib >= 0) return 1;
+      return a.naam.localeCompare(b.naam);
+    });
+    el.innerHTML = zichtbaar.length ? zichtbaar.map(w => {
+      const nr = wiSelectie.indexOf(w.id);
+      return `<label class="asset-option" style="padding:7px 8px;">
+        <input type="checkbox" ${nr >= 0 ? 'checked' : ''} onchange="toggleWi('${w.id}', this.checked)" />
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-weight:500;">${nr >= 0 ? `<span style="color:var(--accent);margin-right:4px;">${nr + 1}.</span>` : ''}${escHtml(w.naam)}</div>
+          <div style="font-size:11px;color:var(--text-3);">v${w.versie || 1} · ${wiItemCount(w)} punten${w.actief === false ? ' · inactief' : ''}</div>
+        </div>
+      </label>`;
+    }).join('') : `<div style="padding:10px;font-size:12px;color:var(--text-3);">Geen werkinstructie gevonden.</div>`;
+  }
+
+  function toggleWi(id, aan) {
+    wiSelectie = wiSelectie.filter(x => x !== id);
+    if (aan) wiSelectie.push(id);
+    renderWiPicker();
+  }
+
+  // Alleen het verschil opslaan; ontkoppelen = actief false + datum, nooit verwijderen
+  async function saveWiKoppelingen(planId) {
+    const bestaand = allPlanWI.filter(k => k.plan_id === planId);
+    const nieuw = wiSelectie.filter(id => !bestaand.some(k => k.instructie_id === id));
+    if (nieuw.length) {
+      const { error } = await sb.from('plan_werkinstructies')
+        .insert(nieuw.map(id => ({ plan_id: planId, instructie_id: id, actief: true })));
+      if (error) throw error;
+    }
+    for (const k of bestaand) {
+      const gewenst = wiSelectie.includes(k.instructie_id);
+      if (gewenst && k.actief === false) {
+        const { error } = await sb.from('plan_werkinstructies').update({ actief: true, ontkoppeld_op: null }).eq('id', k.id);
+        if (error) throw error;
+      } else if (!gewenst && k.actief !== false) {
+        const { error } = await sb.from('plan_werkinstructies')
+          .update({ actief: false, ontkoppeld_op: new Date().toISOString() }).eq('id', k.id);
+        if (error) throw error;
+      }
+    }
+  }
 
   function addTaskRow(desc = '') {
     taskRows.push({ description: desc, meter_naam: '', drempelwaarde: null, _open: false });
@@ -724,9 +811,7 @@
   }
 
   function renderTaskEditor() {
-    const meters = getFilteredMeters();
-    const meterOpties = '<option value="">— Geen meter —</option>' +
-      meters.map(m => `<option value="${escHtml(m.naam)}">${escHtml(m.naam)} (${escHtml(m.eenheid)})</option>`).join('');
+    const meters = getMeterNamen();
 
     document.getElementById('taskEditor').innerHTML = taskRows.map((t, i) => {
       const hasLink = !!t.meter_naam;
@@ -741,7 +826,7 @@
           oninput="taskRows[${i}].description=this.value" />
         <button type="button" class="btn" style="padding:3px 7px;font-size:12px;flex-shrink:0;" title="Meter aflezen als onderdeel van deze taak"
           onclick="toggleMeterRow(${i})">
-          <i class="ti ti-gauge" style="${hasLink ? 'color:var(--accent);' : 'color:var(--text-3);'}"></i>
+          <i class="ti ti-gauge" style="${hasLink ? 'color:var(--accent);' : 'color:var(--text-3);'}"></i> Meter
         </button>
         <button type="button" class="task-remove" onclick="removeTaskRow(${i})"><i class="ti ti-x" style="pointer-events:none;"></i></button>
       </div>
@@ -758,7 +843,6 @@
 
   function openNewPlanModal() {
     document.getElementById('fPlanId').value = '';
-    document.getElementById('fPlanAsset').value = '';
     document.getElementById('fPlanName').value = '';
     document.getElementById('fPlanDesc').value = '';
     document.getElementById('fPlanInterval').value = 'Kwartaal';
@@ -767,6 +851,9 @@
     document.getElementById('fTriggerDrempel').value = '';
     document.getElementById('planModalTitle').textContent = 'Nieuw onderhoudsplan';
     taskRows = [{ description: '', meter_naam: '', _open: false }];
+    wiSelectie = [];
+    document.getElementById('fWiZoek').value = '';
+    renderWiPicker();
     setTriggerType('kalender');
     vulTriggerMeterDropdown('');
     renderTaskEditor();
@@ -776,11 +863,10 @@
   function editPlan(id) {
     const p = plans.find(x => x.id === id);
     document.getElementById('fPlanId').value = p.id;
-    document.getElementById('fPlanAsset').value = p.asset_id || '';
     document.getElementById('fPlanName').value = p.name;
     document.getElementById('fPlanDesc').value = p.description || '';
     document.getElementById('fPlanInterval').value = p.interval_type;
-    document.getElementById('fPlanDays').value = p.interval_days;
+    document.getElementById('fPlanDays').value = p.interval_days || 90;
     document.getElementById('fPlanDuration').value = p.estimated_duration || '';
     document.getElementById('fTriggerDrempel').value = p.meter_drempel || '';
     document.getElementById('planModalTitle').textContent = 'Plan bewerken';
@@ -790,6 +876,9 @@
     taskRows = tasks.length
       ? tasks.map(t => ({ description: t.description, meter_naam: t.meter_naam || '', _open: false }))
       : [{ description: '', meter_naam: '', _open: false }];
+    wiSelectie = planInstructies(p.id).map(w => w.id);
+    document.getElementById('fWiZoek').value = '';
+    renderWiPicker();
     renderTaskEditor();
     document.getElementById('planModal').classList.add('open');
   }
@@ -800,18 +889,24 @@
 
     try {
       const id = document.getElementById('fPlanId').value;
+      const metKalender = currentTriggerType !== 'meter';
+      const metMeter    = currentTriggerType !== 'kalender';
       const payload = {
         name: document.getElementById('fPlanName').value.trim(),
         description: document.getElementById('fPlanDesc').value.trim(),
         interval_type: document.getElementById('fPlanInterval').value,
-        interval_days: parseInt(document.getElementById('fPlanDays').value) || 90,
+        interval_days: metKalender ? (parseInt(document.getElementById('fPlanDays').value) || 90) : null,
         estimated_duration: parseInt(document.getElementById('fPlanDuration').value) || null,
-        asset_id: document.getElementById('fPlanAsset').value || null,
-        meter_naam:    (currentTriggerType !== 'kalender') ? (document.getElementById('fTriggerMeter').value || null) : null,
-        meter_drempel: (currentTriggerType !== 'kalender') ? (parseFloat(document.getElementById('fTriggerDrempel').value) || null) : null,
+        meter_naam:    metMeter ? (document.getElementById('fTriggerMeter').value || null) : null,
+        meter_drempel: metMeter ? (parseFloat(document.getElementById('fTriggerDrempel').value) || null) : null,
       };
       if (!payload.name) {
         alert('Vul een naam in.');
+        btn.disabled=false; btn.innerHTML='<i class="ti ti-check"></i> Plan opslaan';
+        return;
+      }
+      if (metMeter && (!payload.meter_naam || !payload.meter_drempel)) {
+        alert('Kies een meter en vul in na hoeveel eenheden het onderhoud moet plaatsvinden.');
         btn.disabled=false; btn.innerHTML='<i class="ti ti-check"></i> Plan opslaan';
         return;
       }
@@ -841,28 +936,36 @@
         if (taskErr) throw taskErr;
       }
 
-      // Sync asset_maintenance_plans met het gekozen asset
-      const assetId = payload.asset_id;
-      await sb.from('asset_maintenance_plans').delete().eq('plan_id', planId);
-      if (assetId) {
-        const basis = new Date();
-        basis.setDate(basis.getDate() + (payload.interval_days || 90));
-        await sb.from('asset_maintenance_plans').insert({
-          plan_id: planId,
-          asset_id: assetId,
-          next_due: basis.toISOString().split('T')[0],
-        });
+      await saveWiKoppelingen(planId);
+
+      // Kalender uitgezet: lopende vervaldata leeg, anders genereert de kalender nog door
+      if (id && !metKalender) {
+        await sb.from('asset_maintenance_plans').update({ next_due: null }).eq('plan_id', planId).eq('actief', true);
+      }
+      // Kalender aangezet: koppelingen zonder vervaldatum krijgen er een
+      if (id && metKalender) {
+        await sb.from('asset_maintenance_plans').update({ next_due: datumNaInterval(payload.interval_days) })
+          .eq('plan_id', planId).eq('actief', true).is('next_due', null);
       }
 
       btn.disabled=false; btn.innerHTML='<i class="ti ti-check"></i> Plan opslaan';
       closeModal('planModal');
       await loadAll();
-      if (planId) selectPlan(planId);
+      await selectPlan(planId);
+      // Nieuw plan: meteen assets koppelen, anders doet het plan niets
+      if (!id) openLinkModal(planId);
 
     } catch (err) {
       btn.disabled=false; btn.innerHTML='<i class="ti ti-check"></i> Plan opslaan';
       alert('Fout bij opslaan:\n' + (err.message || JSON.stringify(err)));
     }
+  }
+
+  function datumNaInterval(dagen) {
+    if (!dagen) return null;
+    const d = new Date();
+    d.setDate(d.getDate() + dagen);
+    return d.toISOString().split('T')[0];
   }
 
   /* ── Activeer / Deactiveer ── */
@@ -875,142 +978,132 @@
     if (selectedPlan && selectedPlan.id === id) renderDetail();
   }
 
-  /* ── Werkorder genereren ── */
-  async function genereerWerkorder(planId) {
+  /* ── Werkorder genereren (handmatig, per gekoppeld asset) ── */
+  async function genereerWerkorder(planId, linkId) {
     const plan = plans.find(p => p.id === planId);
-    if (!plan?.asset_id) { alert('Geen asset gekoppeld aan dit plan.'); return; }
-
-    const { data: last } = await sb.from('werkorders')
-      .select('wo_number').order('wo_number', { ascending: false }).limit(1);
-    let nextSeq = 1;
-    if (last?.length) {
-      const m = last[0].wo_number.match(/WO-\d{4}-(\d+)/);
-      if (m) nextSeq = parseInt(m[1], 10) + 1;
+    const link = allLinks.find(l => l.id === linkId);
+    if (!plan || !link) return;
+    try {
+      const wo = plan.interval_days
+        ? await pmGenereerVoorKoppeling(plan, link)
+        : await pmMaakWerkorder(plan, link);
+      alert(`Werkorder ${wo.wo_number} aangemaakt.`);
+    } catch (e) {
+      alert('Fout bij aanmaken werkorder: ' + (e.message || e));
     }
-    const woNum = `WO-${new Date().getFullYear()}-${String(nextSeq).padStart(4, '0')}`;
-    const asset = allAssets.find(a => a.asset_id === plan.asset_id);
-
-    const { data: link } = await sb.from('asset_maintenance_plans')
-      .select('id, next_due').eq('plan_id', planId).eq('asset_id', plan.asset_id).maybeSingle();
-
-    const { data: wo, error } = await sb.from('werkorders').insert({
-      wo_number:   woNum,
-      description: `${plan.name} — ${asset?.name || plan.asset_id}`,
-      asset_id:    plan.asset_id,
-      wo_type:     'Preventief',
-      priority:    'Normaal',
-      due_date:    link?.next_due || null,
-      notes:       `Automatisch gegenereerd vanuit onderhoudsplan: ${plan.name}`,
-      status:      'Open',
-      plan_id:     planId,
-    }).select().single();
-    if (error) { alert('Fout bij aanmaken WO: ' + error.message); return; }
-
-    // Taken kopiëren als werkorder_taken
-    const taken = (plan.maintenance_tasks || []).sort((a,b) => a.order_nr - b.order_nr);
-    if (taken.length && wo) {
-      await sb.from('werkorder_taken').insert(
-        taken.map((t, i) => ({
-          wo_id: wo.id,
-          order_nr: t.order_nr ?? i + 1,
-          omschrijving: t.description,
-          meter_naam: t.meter_naam || null,
-          voltooid: false,
-        }))
-      );
-    }
-
-    // next_due vooruitschuiven
-    if (link) {
-      const basis = link.next_due ? new Date(link.next_due) : new Date();
-      basis.setDate(basis.getDate() + plan.interval_days);
-      await sb.from('asset_maintenance_plans')
-        .update({ next_due: basis.toISOString().split('T')[0] })
-        .eq('id', link.id);
-    }
-
-    alert(`Werkorder ${woNum} aangemaakt.`);
+    await loadAll();
     if (selectedPlan?.id === planId) renderDetail();
   }
 
+  // Bij openen: voor elke actieve koppeling van een actief kalenderplan met vervaldatum t/m vandaag een WO
   async function checkAutoGenerate() {
     const today = new Date().toISOString().split('T')[0];
-    const actievePlannen = plans.filter(p => p.is_active !== false && p.asset_id);
-    for (const plan of actievePlannen) {
-      const { data: link } = await sb.from('asset_maintenance_plans')
-        .select('id, next_due').eq('plan_id', plan.id).eq('asset_id', plan.asset_id)
-        .lte('next_due', today).maybeSingle();
-      if (!link) continue;
-      await genereerWerkorder(plan.id);
+    const teDoen = allLinks.filter(l => l.actief !== false && l.next_due && l.next_due <= today);
+    let aantal = 0;
+    for (const link of teDoen) {
+      const plan = plans.find(p => p.id === link.plan_id);
+      if (!plan || plan.is_active === false || !plan.interval_days) continue;
+      try { await pmGenereerVoorKoppeling(plan, link); aantal++; }
+      catch (e) { console.error('Automatisch genereren mislukt:', plan.name, link.asset_id, e); }
     }
+    if (aantal) await loadAll();
   }
 
-  /* ── Link modal ── */
+  /* ── Koppelen aan assets ── */
   let linkPlanId = null;
 
-  async function openLinkModal(planId) {
+  function openLinkModal(planId) {
     linkPlanId = planId;
-    const { data: existing } = await sb.from('asset_maintenance_plans').select('asset_id').eq('plan_id', planId);
-    const linkedIds = (existing || []).map(l => l.asset_id);
+    const linkedIds = actieveLinks(planId).map(l => l.asset_id);
     document.getElementById('assetCheckList').innerHTML = allAssets.map(a => `
       <label class="asset-option">
         <input type="checkbox" value="${a.asset_id}" ${linkedIds.includes(a.asset_id) ? 'checked' : ''} />
         <div>
-          <div style="font-size:12px;font-weight:500;">${a.name}</div>
-          <div style="font-size:11px;color:var(--text-3);">${a.asset_id} · ${a.location || '—'}</div>
+          <div style="font-size:12px;font-weight:500;">${escHtml(a.name)}</div>
+          <div style="font-size:11px;color:var(--text-3);">${a.asset_id} · ${escHtml(a.location || '—')}</div>
         </div>
       </label>`).join('');
     document.getElementById('linkModal').classList.add('open');
   }
 
+  // Startstand voor de meter-trigger: huidige stand van de meter op dit asset,
+  // zodat een nieuw gekoppeld asset niet direct een inhaal-werkorder krijgt
+  function huidigeMeterStand(plan, assetId) {
+    if (!plan.meter_naam) return 0;
+    const m = allMeters.find(x => x.asset_id === assetId && x.naam === plan.meter_naam);
+    return m?.huidige_stand || 0;
+  }
+
+  // Alleen het verschil verwerken: bestaande koppelingen behouden hun vervaldatum en meterstand.
+  // Ontkoppelen = actief false + datum; nooit verwijderen.
   async function saveLinks() {
     const btn = document.getElementById('saveLinkBtn');
     btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Opslaan…';
-    const checked = [...document.querySelectorAll('#assetCheckList input:checked')].map(i => i.value);
-    await sb.from('asset_maintenance_plans').delete().eq('plan_id', linkPlanId);
-    if (checked.length) {
-      const now = new Date();
-      const plan = plans.find(p => p.id === linkPlanId);
-      const nextDue = new Date(now.getTime() + (plan.interval_days * 86400000));
-      await sb.from('asset_maintenance_plans').insert(
-        checked.map(assetId => ({
+    const plan = plans.find(p => p.id === linkPlanId);
+    const checked = new Set([...document.querySelectorAll('#assetCheckList input:checked')].map(i => i.value));
+    const bestaand = allLinks.filter(l => l.plan_id === linkPlanId);
+
+    try {
+      const nieuw = [...checked].filter(id => !bestaand.some(l => l.asset_id === id));
+      if (nieuw.length) {
+        const { error } = await sb.from('asset_maintenance_plans').insert(nieuw.map(assetId => ({
           plan_id: linkPlanId, asset_id: assetId,
-          next_due: nextDue.toISOString().split('T')[0],
-        }))
-      );
+          next_due: datumNaInterval(plan.interval_days),
+          meter_trigger_stand: huidigeMeterStand(plan, assetId),
+          actief: true,
+        })));
+        if (error) throw error;
+      }
+      for (const l of bestaand) {
+        if (checked.has(l.asset_id) && l.actief === false) {
+          // Opnieuw koppelen: frisse start, geen inhaal-werkorders voor de periode dat het ontkoppeld was
+          const { error } = await sb.from('asset_maintenance_plans').update({
+            actief: true, ontkoppeld_op: null,
+            next_due: datumNaInterval(plan.interval_days),
+            meter_trigger_stand: huidigeMeterStand(plan, l.asset_id),
+          }).eq('id', l.id);
+          if (error) throw error;
+        } else if (!checked.has(l.asset_id) && l.actief !== false) {
+          const { error } = await sb.from('asset_maintenance_plans')
+            .update({ actief: false, ontkoppeld_op: new Date().toISOString() }).eq('id', l.id);
+          if (error) throw error;
+        }
+      }
+      closeModal('linkModal');
+    } catch (e) {
+      alert('Fout bij koppelen: ' + (e.message || e));
     }
     btn.disabled=false; btn.innerHTML='<i class="ti ti-link"></i> Koppeling opslaan';
-    closeModal('linkModal');
+    await loadAll();
     if (selectedPlan && selectedPlan.id === linkPlanId) await renderDetail();
+  }
+
+  async function ontkoppel(linkId) {
+    const link = allLinks.find(l => l.id === linkId);
+    const asset = allAssets.find(a => a.asset_id === link?.asset_id);
+    if (!link || !confirm(`${asset?.name || link.asset_id} ontkoppelen van dit plan?\n\nEr worden geen nieuwe werkorders meer aangemaakt voor dit asset. Bestaande werkorders blijven bestaan.`)) return;
+    const { error } = await sb.from('asset_maintenance_plans')
+      .update({ actief: false, ontkoppeld_op: new Date().toISOString() }).eq('id', linkId);
+    if (error) { alert('Fout: ' + error.message); return; }
+    await loadAll();
+    renderDetail();
   }
 
   function escHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-  function dupliceerPlan(planId) {
-    document.getElementById('dupPlanId').value = planId;
-    vulAssetDropdown('dupAsset');
-    document.getElementById('dupModal').classList.add('open');
-  }
-
-  async function saveDuplicate() {
-    const planId = document.getElementById('dupPlanId').value;
-    const assetId = document.getElementById('dupAsset').value;
-    if (!assetId) { alert('Selecteer een asset.'); return; }
-    const btn = document.getElementById('saveDupBtn');
-    btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Bezig…';
-
+  // Dupliceren = sjabloon kopiëren als basis voor een variant; koppelingen gaan niet mee
+  async function dupliceerPlan(planId) {
+    const plan = plans.find(p => p.id === planId);
+    if (!plan) return;
     try {
-      const plan = plans.find(p => p.id === planId);
       const { data: newPlan, error: planErr } = await sb.from('maintenance_plans').insert({
         name: plan.name + ' (kopie)',
         description: plan.description,
         interval_type: plan.interval_type,
         interval_days: plan.interval_days,
         estimated_duration: plan.estimated_duration,
-        asset_id: assetId,
         meter_naam: plan.meter_naam || null,
         meter_drempel: plan.meter_drempel || null,
-        meter_trigger_stand: 0,
         is_active: true,
       }).select().single();
       if (planErr) throw planErr;
@@ -1029,12 +1122,17 @@
         if (taskErr) throw taskErr;
       }
 
-      btn.disabled = false; btn.innerHTML = '<i class="ti ti-copy"></i> Dupliceren';
-      closeModal('dupModal');
+      const wis = planInstructies(plan.id);
+      if (wis.length) {
+        const { error: wiErr } = await sb.from('plan_werkinstructies')
+          .insert(wis.map(w => ({ plan_id: newPlan.id, instructie_id: w.id, actief: true })));
+        if (wiErr) throw wiErr;
+      }
+
       await loadAll();
-      selectPlan(newPlan.id);
+      await selectPlan(newPlan.id);
+      editPlan(newPlan.id);
     } catch(err) {
-      btn.disabled = false; btn.innerHTML = '<i class="ti ti-copy"></i> Dupliceren';
       alert('Fout: ' + (err.message || JSON.stringify(err)));
     }
   }
@@ -1061,6 +1159,11 @@
     await loadAll();
     await checkAutoGenerate();
     renderPlansList();
+    const deepPlan = new URLSearchParams(location.search).get('plan');
+    if (deepPlan && plans.some(p => p.id === deepPlan)) {
+      if (plans.find(p => p.id === deepPlan).is_active === false) showInactief = true;
+      await selectPlan(deepPlan);
+    }
   }
 
   init();

@@ -6,7 +6,7 @@
   <title>Werkorders — MAMA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
   <link rel="stylesheet" href="../assets/mama.css" />
   <style>
     /* ── Content ── */
@@ -176,20 +176,25 @@
     /* Parent WO badge in drawer hero */
     .parent-wo-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-sm); background: var(--purple-bg); border: 0.5px solid var(--purple); color: var(--purple-text); font-size: 11px; font-weight: 500; cursor: pointer; font-family: inherit; transition: opacity 0.15s; }
     .parent-wo-badge:hover { opacity: 0.8; }
-  </style>
+    .wi-picker { display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow-y: auto; border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 2px; }
+  .wi-opt { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; }
+  .wi-opt:hover { background: var(--bg); }
+  .wi-opt input { accent-color: var(--accent); width: 15px; height: 15px; }
+  .wi-leeg { padding: 10px; font-size: 12px; color: var(--text-3); }
+</style>
 </head>
 <body>
 
 <!-- Sidebar -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-mark">
+    <a class="logo-mark" href="../landing/index.html" title="Naar de MAMA-website">
       <img src="../assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
       <div>
         <div class="logo-name">MAMA</div>
         <div class="logo-sub">Maintenance Manager</div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="sidebar-section">Navigatie</div>
   <a href="../index.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
@@ -203,6 +208,7 @@
     <div class="nav-group-body">
       <a href="werkorders.html" class="nav-item nav-sub active"><i class="ti ti-clipboard-list"></i> Werkorders <span class="nav-badge" id="sidebarBadge"></span></a>
       <a href="storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen <span class="nav-badge" id="storingenBadge"></span></a>
+      <a href="veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen <span class="nav-badge" id="vvBadge"></span></a>
       <a href="onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
       <a href="werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
       <a href="meters.html" class="nav-item nav-sub"><i class="ti ti-gauge"></i> Meters</a>
@@ -223,6 +229,8 @@
       <a href="locaties.html" class="nav-item nav-sub"><i class="ti ti-map-pin"></i> Locaties</a>
       <a href="medewerkers.html" class="nav-item nav-sub"><i class="ti ti-sitemap"></i> Organisatie</a>
       <a href="leveranciers.html" class="nav-item nav-sub"><i class="ti ti-truck"></i> Leveranciers</a>
+      <a href="magazijnlocaties.html" class="nav-item nav-sub"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</a>
+      <a href="onderdeel-categorieen.html" class="nav-item nav-sub"><i class="ti ti-category"></i> Onderdeel-categorieën</a>
     </div>
   </div>
   <a href="instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
@@ -473,12 +481,11 @@
           <input class="form-input" id="fDue" type="date" />
         </div>
       </div>
-      <div class="form-field full" id="fWiWrap" style="display:none;">
-        <label class="form-label"><i class="ti ti-list-check"></i> Werkinstructie <span style="font-size:10px;color:var(--text-3);">(optioneel)</span></label>
-        <select class="form-input" id="fWerkinstructie">
-          <option value="">— Geen werkinstructie —</option>
-        </select>
-        <div style="font-size:10px;color:var(--text-3);margin-top:3px;">Koppel een checklist aan dit WO — meterstanden worden automatisch meegeschreven bij afsluiten.</div>
+      <div class="form-field full" id="fWiWrap">
+        <label class="form-label"><i class="ti ti-list-check"></i> Werkinstructies <span style="font-size:10px;color:var(--text-3);">(optioneel — meerdere mogelijk)</span></label>
+        <input class="form-input" id="fWiZoek" placeholder="Zoek werkinstructie…" oninput="renderWiPicker('nieuw')" style="margin-bottom:4px;" />
+        <div id="fWiLijst" class="wi-picker"></div>
+        <div style="font-size:10px;color:var(--text-3);margin-top:3px;">De controlepunten komen als checklist op de werkorder. Instructies die een meter nodig hebben die dit asset niet heeft, worden verborgen.</div>
       </div>
       <div class="form-field full">
         <label class="form-label">Notities</label>
@@ -504,6 +511,24 @@
 </div>
 
 <!-- Modal: Status wijzigen -->
+<div class="modal-overlay" id="wiAddOverlay" onclick="if(event.target===this)closeWiAdd()">
+  <div class="modal" style="width:440px;">
+    <div class="modal-header">
+      <div class="modal-title">Werkinstructie toevoegen</div>
+      <button class="modal-close" onclick="closeWiAdd()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--text-2);margin:0 0 6px;">De controlepunten worden onderaan de checklist van deze werkorder toegevoegd.</p>
+      <input class="form-input" id="wiAddZoek" placeholder="Zoek werkinstructie…" oninput="renderWiPicker('toevoegen')" style="margin-bottom:4px;" />
+      <div id="wiAddLijst" class="wi-picker"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeWiAdd()">Annuleren</button>
+      <button class="btn primary" id="wiAddBtn" onclick="saveWiAdd()"><i class="ti ti-plus"></i> Toevoegen</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="statusModalOverlay" onclick="if(event.target===this)closeStatusModal()">
   <div class="modal" style="width:400px;">
     <div class="modal-header">
@@ -605,6 +630,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/auth.js"></script>
+<script src="../assets/pm.js"></script>
 <script src="../assets/search-select.js"></script>
 <script>
   function toggleNavOnderhoud() {
@@ -619,8 +646,8 @@
   })();
 </script>
 <script>
-  const SUPABASE_URL = 'https://mtghxnllimxhlnjtshjq.supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10Z2h4bmxsaW14aGxuanRzaGpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkzNTYsImV4cCI6MjA5NDAwNTM1Nn0.YmBzRCMEmTbqFhRiHjdRpEJ0H-HxncJx-8_VNKhb_S8';
+  const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let allWerkorders = [];
@@ -1188,6 +1215,7 @@
       gestart:                    { color: 'var(--amber)',       icon: 'ti-player-play',  label: 'Uitvoering gestart' },
       afgerond:                   { color: 'var(--green)',       icon: 'ti-circle-check', label: 'Werkorder afgesloten' },
       vervolgwerkorder_aangemaakt:{ color: 'var(--blue)',        icon: 'ti-clipboard-plus','label': 'Vervolgwerkorder aangemaakt' },
+      werkinstructie_toegevoegd:  { color: 'var(--blue)',        icon: 'ti-list-check',   label: 'Werkinstructie toegevoegd' },
     };
 
     // Geen activity-records — werkorder is aangemaakt vóór de activiteitsregistratie
@@ -1504,27 +1532,93 @@
   }
 
 
-  async function vulWiDropdown() {
-    const assetId = document.getElementById('fAsset').value;
-    const wiSel   = document.getElementById('fWerkinstructie');
-    const huidig  = wiSel.value;
+  // ── Werkinstructie-kiezer (nieuw WO en toevoegen aan bestaand WO) ──
+  // Instructies met een meter die het asset niet heeft, worden verborgen.
+  const wiPicker = {
+    nieuw:     { keuze: [], zichtbaar: [], zoek: 'fWiZoek',   lijst: 'fWiLijst' },
+    toevoegen: { keuze: [], zichtbaar: [], zoek: 'wiAddZoek', lijst: 'wiAddLijst' },
+  };
 
+  async function wiVoorAsset(assetId, uitsluiten = []) {
     let assetMeterNamen = [];
     if (assetId) {
       const { data: meters } = await sb.from('meters').select('naam').eq('asset_id', assetId);
       assetMeterNamen = (meters || []).map(m => m.naam);
     }
-
-    const zichtbaar = allWerkinstructies.filter(w => {
+    return allWerkinstructies.filter(w => {
+      if (uitsluiten.includes(w.id)) return false;
       const benodigd = allWiMeterNamen[w.id] || [];
-      if (!benodigd.length) return true;
-      if (!assetId) return true;
-      return benodigd.every(n => assetMeterNamen.includes(n));
+      return !benodigd.length || !assetId || benodigd.every(n => assetMeterNamen.includes(n));
     });
+  }
 
-    wiSel.innerHTML = '<option value="">— Geen werkinstructie —</option>' +
-      zichtbaar.map(w => `<option value="${w.id}">${w.naam}</option>`).join('');
-    wiSel.value = zichtbaar.find(w => w.id === huidig) ? huidig : '';
+  async function vulWiDropdown() {
+    const pk = wiPicker.nieuw;
+    pk.zichtbaar = await wiVoorAsset(document.getElementById('fAsset').value);
+    pk.keuze = pk.keuze.filter(id => pk.zichtbaar.some(w => w.id === id));
+    renderWiPicker('nieuw');
+  }
+
+  function renderWiPicker(naam) {
+    const pk = wiPicker[naam];
+    const q = (document.getElementById(pk.zoek).value || '').toLowerCase();
+    const el = document.getElementById(pk.lijst);
+    if (!pk.zichtbaar.length) {
+      el.innerHTML = `<div class="wi-leeg">Geen werkinstructies beschikbaar${naam === 'toevoegen' ? ' (of ze staan al op deze werkorder)' : ''}.</div>`;
+      return;
+    }
+    const lijst = pk.zichtbaar.filter(w => !q || w.naam.toLowerCase().includes(q) || pk.keuze.includes(w.id))
+      .sort((a, b) => {
+        const ia = pk.keuze.indexOf(a.id), ib = pk.keuze.indexOf(b.id);
+        if (ia >= 0 && ib >= 0) return ia - ib;
+        if (ia >= 0) return -1; if (ib >= 0) return 1;
+        return a.naam.localeCompare(b.naam);
+      });
+    el.innerHTML = lijst.length ? lijst.map(w => {
+      const nr = pk.keuze.indexOf(w.id);
+      return `<label class="wi-opt"><input type="checkbox" ${nr >= 0 ? 'checked' : ''} onchange="toggleWiKeuze('${naam}','${w.id}',this.checked)" />
+        <span>${nr >= 0 ? `<span style="color:var(--accent);margin-right:4px;">${nr + 1}.</span>` : ''}${escHtml(w.naam)}</span></label>`;
+    }).join('') : '<div class="wi-leeg">Geen werkinstructie gevonden.</div>';
+  }
+
+  function toggleWiKeuze(naam, id, aan) {
+    const pk = wiPicker[naam];
+    pk.keuze = pk.keuze.filter(x => x !== id);
+    if (aan) pk.keuze.push(id);
+    renderWiPicker(naam);
+  }
+
+  async function openWiAdd() {
+    if (!drawerWO) return;
+    const { data: bestaand } = await sb.from('werkorder_checklist_items').select('instructie_id').eq('wo_id', drawerWO.id);
+    const alAanwezig = [...new Set((bestaand || []).map(r => r.instructie_id).filter(Boolean))];
+    const pk = wiPicker.toevoegen;
+    pk.keuze = [];
+    pk.zichtbaar = await wiVoorAsset(drawerWO.asset_id, alAanwezig);
+    document.getElementById('wiAddZoek').value = '';
+    renderWiPicker('toevoegen');
+    document.getElementById('wiAddOverlay').classList.add('open');
+  }
+
+  function closeWiAdd() { document.getElementById('wiAddOverlay').classList.remove('open'); }
+
+  async function saveWiAdd() {
+    const pk = wiPicker.toevoegen;
+    if (!drawerWO || !pk.keuze.length) { closeWiAdd(); return; }
+    const btn = document.getElementById('wiAddBtn');
+    btn.disabled = true;
+    try {
+      const { data: items } = await sb.from('werkorder_checklist_items').select('volgorde').eq('wo_id', drawerWO.id);
+      const maxVolgorde = (items || []).reduce((m, r) => Math.max(m, r.volgorde || 0), 0);
+      await pmKopieerWerkinstructies(drawerWO.id, drawerWO.asset_id, pk.keuze, { startVolgorde: maxVolgorde });
+      const namen = pk.keuze.map(id => allWerkinstructies.find(w => w.id === id)?.naam).filter(Boolean).join(', ');
+      await logActivity(drawerWO.id, 'werkinstructie_toegevoegd', { notitie: namen });
+      closeWiAdd();
+      await loadDrawerChecklist(drawerWO.id);
+    } catch (e) {
+      alert('Toevoegen mislukt: ' + (e.message || e));
+    }
+    btn.disabled = false;
   }
 
   /* ── Nieuwe werkorder ── */
@@ -1557,18 +1651,10 @@
     document.getElementById('partPickerInput').value = '';
     document.getElementById('partsDropdown').style.display = 'none';
 
-    // Werkinstructie dropdown
-    document.getElementById('fWiWrap').style.display = 'none';
-    document.getElementById('fAsset').onchange = async function() {
-      const show = ['Preventief', 'Inspectie'].includes(document.getElementById('fType').value);
-      if (show) await vulWiDropdown();
-    };
-    document.getElementById('fType').onchange = async function() {
-      const show = ['Preventief', 'Inspectie'].includes(this.value);
-      document.getElementById('fWiWrap').style.display = show ? '' : 'none';
-      if (show) await vulWiDropdown();
-    };
-    // Direct laden zodat de dropdown klaar is als het type al Preventief/Inspectie is
+    // Werkinstructies: bij elk WO-type, meerdere mogelijk; lijst volgt het gekozen asset
+    wiPicker.nieuw.keuze = [];
+    document.getElementById('fWiZoek').value = '';
+    document.getElementById('fAsset').onchange = vulWiDropdown;
     await vulWiDropdown();
 
     document.getElementById('modalOverlay').classList.add('open');
@@ -1668,36 +1754,11 @@
       }
 
       // Werkinstructie snapshot kopiëren
-      const wiId = document.getElementById('fWerkinstructie').value;
-      if (wiId) {
-        await sb.from('werkorders').update({ werkinstructie_id: wiId }).eq('id', woId);
-        const { data: items } = await sb.from('werkinstructie_items').select('*').eq('instructie_id', wiId).order('volgorde');
-        if (items && items.length) {
-          const assetId = payload.asset_id;
-
-          // Resolve meter_naam → meter_id op het gekozen asset
-          const meterNamen = [...new Set(items.filter(i => i.meter_naam).map(i => i.meter_naam))];
-          let meterNaamMap = {};
-          if (meterNamen.length && assetId) {
-            const { data: meters } = await sb.from('meters').select('id,naam').eq('asset_id', assetId).in('naam', meterNamen);
-            (meters || []).forEach(m => { meterNaamMap[m.naam] = m.id; });
-          }
-
-          await sb.from('werkorder_checklist_items').insert(items.map(item => ({
-            wo_id: woId,
-            label: item.label,
-            type: item.type,
-            verplicht: item.verplicht,
-            volgorde: item.volgorde,
-            eenheid: item.eenheid,
-            min_waarde: item.min_waarde,
-            max_waarde: item.max_waarde,
-            opties: item.opties,
-            meter_id: item.meter_naam
-              ? (meterNaamMap[item.meter_naam] || null)
-              : (item.meter_id || null), // fallback: oud item met directe meter_id
-          })));
-        }
+      // Bron + versie staan per checklist-item; werkorders.werkinstructie_id is legacy
+      const wiIds = [...wiPicker.nieuw.keuze];
+      if (wiIds.length) {
+        try { await pmKopieerWerkinstructies(woId, payload.asset_id, wiIds); }
+        catch (e) { alert('Werkorder aangemaakt, maar werkinstructies kopiëren mislukt: ' + (e.message || e)); }
       }
     }
     pendingParts = [];
@@ -1728,10 +1789,15 @@
       sb.from('werkorder_checklist_items').select('*').eq('wo_id', woId).order('volgorde'),
     ]);
 
+    const kanToevoegen = drawerWO.status !== 'Voltooid' && drawerWO.status !== 'Geannuleerd';
+    const toevoegBtn = kanToevoegen
+      ? `<button class="btn" style="font-size:12px;padding:4px 10px;" onclick="openWiAdd()"><i class="ti ti-plus"></i> Werkinstructie toevoegen</button>` : '';
+
     if ((!taken || !taken.length) && (!items || !items.length)) {
       pane.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-3);">
         <i class="ti ti-list-check" style="font-size:28px;display:block;margin-bottom:8px;opacity:0.4;"></i>
-        <p style="font-size:12px;">Geen checklist gekoppeld aan dit WO.<br>Kies een werkinstructie bij het aanmaken van een Preventief of Inspectie WO.</p>
+        <p style="font-size:12px;margin-bottom:12px;">Geen checklist op deze werkorder.</p>
+        ${toevoegBtn}
       </div>`;
       return;
     }
@@ -1804,6 +1870,32 @@
         })() : ''}
       </div>`).join('');
 
+    // Instructie-items gegroepeerd per bron-instructie, met naam + versie als kopje
+    const wiIds = [...new Set((items || []).map(i => i.instructie_id).filter(Boolean))];
+    let wiNaam = {};
+    if (wiIds.length) {
+      const { data: wis } = await sb.from('werkinstructies').select('id, naam').in('id', wiIds);
+      (wis || []).forEach(w => { wiNaam[w.id] = w.naam; });
+    }
+    const kop = (icon, tekst) => `<div style="font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px;display:flex;align-items:center;gap:6px;"><i class="ti ${icon}"></i> ${tekst}</div>`;
+    const groepen = [];
+    for (const item of (items || [])) {
+      const key = item.instructie_id || '';
+      let g = groepen.find(x => x.key === key);
+      if (!g) groepen.push(g = { key, versie: item.instructie_versie, items: [] });
+      g.items.push(item);
+    }
+    const metKoppen = groepen.length > 1 || (groepen.length && (taken || []).length);
+    const itemsHtml = groepen.map(g => {
+      const titel = g.key
+        ? `${escHtml(wiNaam[g.key] || 'Werkinstructie')}${g.versie ? ` <span style="padding:1px 6px;border-radius:4px;background:var(--bg);border:0.5px solid var(--border-strong);font-size:10px;color:var(--text-3);text-transform:none;">v${g.versie}</span>` : ''}`
+        : 'Werkinstructie';
+      return (metKoppen || g.key ? kop('ti-list-check', titel) : '') + g.items.map(itemHtml).join('');
+    }).join('');
+    const takenBlok = (taken || []).length
+      ? (metKoppen ? kop('ti-checklist', 'Taken uit onderhoudsplan') : '') + takenHtml
+      : '';
+
     const voltooidTaken = (taken || []).filter(t => t.voltooid).length;
     const filled = (items || []).filter(i => i.ingevulde_waarde).length;
     const totaal = (taken || []).length + (items || []).length;
@@ -1811,11 +1903,16 @@
 
     pane.innerHTML = `
       <div style="padding:16px 20px;">
-        <div style="font-size:11px;color:var(--text-3);margin-bottom:12px;">${ingevuld}/${totaal} afgerond${isAfgesloten ? ' · <em>Afgesloten WO</em>' : ''}</div>
-        ${takenHtml}
-        ${(items || []).map(itemHtml).join('')}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+          <div style="font-size:11px;color:var(--text-3);">${ingevuld}/${totaal} afgerond${isAfgesloten ? ' · <em>Afgesloten WO</em>' : ''}</div>
+          ${toevoegBtn}
+        </div>
+        ${itemsHtml}
+        ${takenBlok}
       </div>`;
   }
+
+  function escHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
   async function saveChecklistValue(itemId, value) {
     await sb.from('werkorder_checklist_items').update({ ingevulde_waarde: String(value) }).eq('id', itemId);
@@ -1860,51 +1957,8 @@
   })();
 
   async function checkMeterTriggersWO(assetId, meterNaam, nieuweStand) {
-    const { data: plannen } = await sb.from('maintenance_plans')
-      .select('id, name, meter_naam, meter_drempel, meter_trigger_stand, asset_id')
-      .eq('asset_id', assetId)
-      .eq('meter_naam', meterNaam)
-      .neq('is_active', false)
-      .not('meter_drempel', 'is', null);
-    for (const plan of plannen || []) {
-      let stand = plan.meter_trigger_stand ?? 0;
-      const drempel = plan.meter_drempel;
-      if (nieuweStand >= stand + drempel) {
-        const eersteStand = stand + drempel;
-        while (nieuweStand >= stand + drempel) stand += drempel;
-        await maakPmWerkorderWO(plan, eersteStand);
-        await sb.from('maintenance_plans').update({ meter_trigger_stand: stand }).eq('id', plan.id);
-      }
-    }
-  }
-
-  async function maakPmWerkorderWO(plan, triggerStand) {
-    const { data: last } = await sb.from('werkorders')
-      .select('wo_number').order('wo_number', { ascending: false }).limit(1);
-    let nextSeq = 1;
-    if (last?.length) {
-      const m = last[0].wo_number.match(/WO-\d{4}-(\d+)/);
-      if (m) nextSeq = parseInt(m[1], 10) + 1;
-    }
-    const woNum = `WO-${new Date().getFullYear()}-${String(nextSeq).padStart(4, '0')}`;
-    const { data: wo, error } = await sb.from('werkorders').insert({
-      wo_number: woNum,
-      description: plan.name,
-      asset_id: plan.asset_id,
-      wo_type: 'Preventief',
-      priority: 'Normaal',
-      notes: `Automatisch gegenereerd: meter "${plan.meter_naam}" bereikte ${triggerStand}.`,
-      status: 'Open',
-      plan_id: plan.id,
-    }).select().single();
-    if (error) { console.error('WO aanmaken mislukt:', error); return; }
-    const { data: taken } = await sb.from('maintenance_tasks')
-      .select('*').eq('plan_id', plan.id).order('order_nr');
-    if (taken?.length && wo) {
-      await sb.from('werkorder_taken').insert(
-        taken.map(t => ({ wo_id: wo.id, order_nr: t.order_nr, omschrijving: t.description, meter_naam: t.meter_naam || null, voltooid: false }))
-      );
-    }
+    try { await pmCheckMeterTriggers(assetId, meterNaam, nieuweStand); }
+    catch (e) { console.error('Meter-trigger mislukt:', e); }
   }
 </script>
 </body>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAMA — Onderhoudsbeheer voor de maakindustrie</title>
+  <meta name="description" content="MAMA is een Nederlandstalig CMMS voor de MKB-maakindustrie: storingen, werkorders en preventief onderhoud op één plek." />
+  <link rel="icon" href="../assets/logo-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../assets/mama.css" />
+  <style>
+    /* mama.css is gebouwd voor de app-shell (vaste hoogte); de landingspagina scrolt gewoon */
+    html { height: auto; overflow-x: hidden; overflow-y: auto; }
+    body { height: auto; min-height: 100vh; overflow: visible; overscroll-behavior: auto; display: block; }
+    body { background: var(--surface); }
+
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    .top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,0.9); backdrop-filter: blur(8px); border-bottom: var(--border-width) solid var(--border); }
+    .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; color: var(--text); text-decoration: none; }
+    .brand img { width: 28px; height: 28px; }
+    .top nav { display: flex; align-items: center; gap: 20px; }
+    .top nav a.link { color: var(--text-2); text-decoration: none; font-size: 13px; }
+    .top nav a.link:hover { color: var(--text); }
+    .btn.lg { padding: 10px 18px; font-size: 14px; }
+
+    .hero { padding-top: 96px; padding-bottom: 72px; }
+    a.btn { text-decoration: none; }
+    .eyebrow { font-size: 12px; font-weight: 500; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 16px; }
+    .hero h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; letter-spacing: -0.02em; font-weight: 600; max-width: 760px; text-wrap: balance; }
+    .hero p { font-size: 18px; color: var(--text-2); max-width: 600px; margin-top: 20px; line-height: 1.55; }
+    .hero .actions { display: flex; gap: 10px; margin-top: 32px; flex-wrap: wrap; }
+
+    section { padding: 72px 0; border-top: var(--border-width) solid var(--border); }
+    section h2 { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 8px; }
+    section .lead { color: var(--text-2); font-size: 16px; max-width: 620px; margin-bottom: 40px; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .feature { background: var(--bg); border-radius: var(--radius-lg); padding: 24px; }
+    .feature i { font-size: 22px; display: block; margin-bottom: 14px; }
+    .feature h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .feature p { font-size: 14px; color: var(--text-2); }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+    .checks { list-style: none; display: grid; gap: 12px; }
+    .checks li { display: flex; gap: 10px; font-size: 15px; }
+    .checks i { color: var(--green); font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .phone { background: var(--bg); border-radius: 28px; padding: 28px; max-width: 320px; justify-self: center; width: 100%; }
+    .phone .tile { background: var(--surface); border-radius: var(--radius); padding: 16px; display: flex; gap: 12px; align-items: center; margin-bottom: 10px; font-weight: 500; }
+    .phone .tile i { font-size: 22px; }
+
+    .demo { display: grid; grid-template-columns: 1fr 1.2fr; gap: 48px; }
+    .demo form { background: var(--bg); border-radius: var(--radius-lg); padding: 28px; display: grid; gap: 14px; }
+    .demo .form-input { background: var(--surface); width: 100%; }
+    .consent { display: flex; gap: 8px; font-size: 13px; color: var(--text-2); align-items: flex-start; }
+    .consent input { margin-top: 3px; }
+    .msg { font-size: 14px; padding: 12px 14px; border-radius: var(--radius-sm); }
+    .msg.ok { background: var(--green-bg); color: var(--green-text); }
+    .msg.err { background: var(--red-bg); color: var(--red-text); }
+
+    footer { padding: 32px 0; border-top: var(--border-width) solid var(--border); color: var(--text-3); font-size: 13px; }
+    footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+    @media (max-width: 800px) {
+      .grid, .split, .demo { grid-template-columns: 1fr; }
+      .top nav a.link { display: none; }
+      .hero { padding-top: 64px; padding-bottom: 48px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="../assets/logo-mark.svg" alt="" />MAMA</a>
+    <nav>
+      <a class="link" href="#functies">Functies</a>
+      <a class="link" href="#field">MAMA Field</a>
+      <a class="link" href="#demo">Demo</a>
+            <a class="btn primary" href="../login.html"><i class="ti ti-login-2"></i> Inloggen</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div class="eyebrow">Onderhoudsbeheer voor de MKB-maakindustrie</div>
+    <h1>Minder stilstand. Elke storing, werkorder en inspectie op één plek.</h1>
+    <p>MAMA is een Nederlandstalig CMMS dat je ochtendronde terugbrengt tot dertig seconden: wat is verlopen, wat staat vandaag gepland en wat ging er gisteren mis.</p>
+    <div class="actions">
+      <a class="btn primary lg" href="#demo">Demo aanvragen</a>
+      <a class="btn lg" href="#functies">Bekijk de functies</a>
+    </div>
+  </div>
+
+  <section id="functies">
+    <div class="wrap">
+      <h2>Alles wat je onderhoudsafdeling dagelijks nodig heeft</h2>
+      <p class="lead">Gebouwd met maintenance managers uit de praktijk. Geen modules die je nooit opent.</p>
+      <div class="grid">
+        <div class="feature"><i class="ti ti-alert-triangle" style="color:var(--red)"></i><h3>Storingen</h3><p>Meldingen van de werkvloer direct zichtbaar, met oorzaakanalyse, MTTR en automatische herhaaldetectie.</p></div>
+        <div class="feature"><i class="ti ti-clipboard-list" style="color:var(--blue)"></i><h3>Werkorders</h3><p>Aanmaken, inplannen en afsluiten in een paar klikken. Onderdelen reserveren en afboeken op de werkorder.</p></div>
+        <div class="feature"><i class="ti ti-calendar-repeat" style="color:var(--green)"></i><h3>Preventief onderhoud</h3><p>Onderhoudsplannen op kalender of meterstand. Werkorders worden automatisch gegenereerd.</p></div>
+        <div class="feature"><i class="ti ti-building-factory-2" style="color:var(--purple)"></i><h3>Assets</h3><p>Stamkaart per machine met hiërarchie, specificaties, storingshistorie en onderhoud.</p></div>
+        <div class="feature"><i class="ti ti-package" style="color:var(--amber)"></i><h3>Onderdelen</h3><p>Voorraad met minimum- en maximumniveaus, zodat je nooit stilstaat op een ontbrekend lager.</p></div>
+        <div class="feature"><i class="ti ti-shield-check" style="color:var(--green)"></i><h3>Veiligheid</h3><p>Veiligheidsmeldingen met foto, risiconiveau en afhandeling, herleidbaar tot op de dag.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="field">
+    <div class="wrap split">
+      <div>
+        <h2>MAMA Field voor je monteurs</h2>
+        <p class="lead">Een gratis app op de telefoon van elke monteur. Geen installatie via een app store: openen en toevoegen aan het beginscherm.</p>
+        <ul class="checks">
+          <li><i class="ti ti-circle-check"></i>Storing melden met foto, machine en prioriteit</li>
+          <li><i class="ti ti-circle-check"></i>Veiligheidsmelding met locatie en risiconiveau</li>
+          <li><i class="ti ti-circle-check"></i>Foto's toevoegen aan een werkorder of machine</li>
+          <li><i class="ti ti-circle-check"></i>Werkt op Android en iPhone</li>
+        </ul>
+      </div>
+      <div class="phone" aria-hidden="true">
+        <div class="tile"><i class="ti ti-alert-triangle" style="color:var(--red)"></i>Storing melden</div>
+        <div class="tile"><i class="ti ti-shield-exclamation" style="color:var(--amber)"></i>Veiligheidsmelding</div>
+        <div class="tile"><i class="ti ti-camera" style="color:var(--blue)"></i>Foto toevoegen</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Klaar voor de audit</h2>
+      <p class="lead">Onderhoudshistorie die je kunt aantonen, ook over vijf jaar.</p>
+      <div class="grid">
+        <div class="feature"><i class="ti ti-history"></i><h3>Er gaat niets verloren</h3><p>Machines, werkorders en storingen worden nooit gewist, alleen afgesloten. De historie blijft compleet.</p></div>
+        <div class="feature"><i class="ti ti-hash"></i><h3>Unieke nummers</h3><p>Oplopende nummers voor werkorders, storingen en veiligheidsmeldingen. Elk record is herleidbaar.</p></div>
+        <div class="feature"><i class="ti ti-link"></i><h3>Sluitende keten</h3><p>Van melding naar werkorder naar uitvoering en afsluiting: alles aan elkaar gekoppeld.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="wrap demo">
+      <div>
+        <h2>Demo aanvragen</h2>
+        <p class="lead">Laat je gegevens achter. We nemen binnen één werkdag contact op om een demo met je eigen machines in te plannen.</p>
+      </div>
+      <form id="demoForm" novalidate>
+        <div class="form-row">
+          <div class="form-field"><label class="form-label" for="naam">Naam</label><input class="form-input" id="naam" name="naam" autocomplete="name" required /></div>
+          <div class="form-field"><label class="form-label" for="bedrijf">Bedrijf</label><input class="form-input" id="bedrijf" name="bedrijf" autocomplete="organization" required /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-field"><label class="form-label" for="email">E-mail</label><input class="form-input" id="email" name="email" type="email" autocomplete="email" required /></div>
+          <div class="form-field"><label class="form-label" for="telefoon">Telefoon</label><input class="form-input" id="telefoon" name="telefoon" type="tel" autocomplete="tel" required /></div>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="aantal_assets">Aantal machines (ongeveer)</label>
+          <select class="form-input" id="aantal_assets" name="aantal_assets">
+            <option value="">Maak een keuze</option>
+            <option>Minder dan 25</option>
+            <option>25–100</option>
+            <option>100–500</option>
+            <option>Meer dan 500</option>
+          </select>
+        </div>
+        <label class="consent"><input type="checkbox" id="toestemming" required /> Ik geef toestemming om mijn gegevens te gebruiken om contact met mij op te nemen over een demo.</label>
+        <div id="formMsg" class="msg" role="status" hidden></div>
+        <button class="btn primary lg" type="submit" id="submitBtn">Demo aanvragen</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="jaar"></span> MAMA — Maintenance Manager</span>
+    <a class="card-action" href="../login.html">Inloggen</a>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  document.getElementById('jaar').textContent = new Date().getFullYear();
+
+  const form = document.getElementById('demoForm');
+  const msg = document.getElementById('formMsg');
+  const btn = document.getElementById('submitBtn');
+
+  function toon(tekst, soort) {
+    msg.textContent = tekst;
+    msg.className = 'msg ' + soort;
+    msg.hidden = false;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) {
+      toon('Vul je naam, bedrijf, een geldig e-mailadres en telefoonnummer in, en geef toestemming.', 'err');
+      form.querySelector(':invalid').focus();
+      return;
+    }
+    const v = id => document.getElementById(id).value.trim();
+    btn.disabled = true;
+    // Geen .select(): de tabel staat alleen INSERT toe voor het publiek, lezen kan niet
+    const { error } = await sb.from('demo_aanvragen').insert({
+      naam: v('naam'), bedrijf: v('bedrijf'), email: v('email'),
+      telefoon: v('telefoon'), aantal_assets: v('aantal_assets') || null,
+      toestemming: true,
+    });
+    btn.disabled = false;
+    if (error) {
+      console.error(error);
+      toon('Versturen is niet gelukt. Probeer het later opnieuw.', 'err');
+      return;
+    }
+    form.reset();
+    toon('Bedankt! We nemen binnen één werkdag contact met je op.', 'ok');
+  });
+</script>
+</body>
+</html>

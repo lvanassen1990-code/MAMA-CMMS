@@ -4,6 +4,11 @@
  * Gebruik:
  *   enhanceSearchSelect('selectId', '— Zoek asset —')
  *   syncSearchSelect('selectId')   ← na programmatisch .value = '...' zetten
+ *
+ * Nieuwe waarde direct toevoegen (zonder het formulier te verlaten):
+ *   enhanceSearchSelect('selectId', 'Zoek…', {
+ *     onCreate: async naam => ({ value: '…', label: '…' })  // record aanmaken; null = afgebroken
+ *   })
  */
 
 (function() {
@@ -35,10 +40,13 @@
     .ss-option.ss-selected { font-weight: 500; color: var(--text); }
     .ss-option.ss-empty { color: var(--text-3); font-style: italic; }
     .ss-no-results { padding: 8px 12px; font-size: 12px; color: var(--text-3); }
+    .ss-option.ss-create { color: var(--accent); font-weight: 500; border-top: 0.5px solid var(--border); }
   `;
   document.head.appendChild(style);
 
-  window.enhanceSearchSelect = function(selectId, placeholder) {
+  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  window.enhanceSearchSelect = function(selectId, placeholder, opts = {}) {
     const select = document.getElementById(selectId);
     if (!select || select.dataset.ssEnhanced) return;
     select.dataset.ssEnhanced = '1';
@@ -76,24 +84,47 @@
     }
 
     function renderDropdown(query) {
-      const opts = getOptions(query);
+      const options = getOptions(query);
+      const q = (query || '').trim();
+      const kanToevoegen = opts.onCreate && q &&
+        !Array.from(select.options).some(o => o.value && o.text.trim().toLowerCase() === q.toLowerCase());
       focusedIdx = -1;
-      if (!opts.length) {
-        dropdown.innerHTML = '<div class="ss-no-results">Geen resultaten</div>';
-      } else {
-        dropdown.innerHTML = opts.map((o, i) => {
-          const isEmpty = !o.value;
-          const isSelected = o.value === select.value;
-          return `<div class="ss-option${isEmpty ? ' ss-empty' : ''}${isSelected ? ' ss-selected' : ''}" data-value="${o.value}" data-idx="${i}">${o.text}</div>`;
-        }).join('');
-        dropdown.querySelectorAll('.ss-option').forEach(el => {
-          el.addEventListener('mousedown', e => {
-            e.preventDefault();
-            selectOption(el.dataset.value, el.textContent);
-          });
+      let html = options.map((o, i) => {
+        const isEmpty = !o.value;
+        const isSelected = o.value === select.value;
+        return `<div class="ss-option${isEmpty ? ' ss-empty' : ''}${isSelected ? ' ss-selected' : ''}" data-value="${esc(o.value)}" data-idx="${i}">${esc(o.text)}</div>`;
+      }).join('');
+      if (kanToevoegen) html += `<div class="ss-option ss-create" data-create="1"><i class="ti ti-plus"></i> '${esc(q)}' toevoegen</div>`;
+      dropdown.innerHTML = html || '<div class="ss-no-results">Geen resultaten</div>';
+      dropdown.querySelectorAll('.ss-option').forEach(el => {
+        el.addEventListener('mousedown', e => {
+          e.preventDefault();
+          if (el.dataset.create) maakNieuw(q);
+          else selectOption(el.dataset.value, el.textContent);
         });
-      }
+      });
       dropdown.style.display = 'block';
+    }
+
+    let bezig = false;
+    async function maakNieuw(naam) {
+      if (bezig) return;
+      bezig = true;
+      dropdown.innerHTML = '<div class="ss-no-results">Toevoegen…</div>';
+      try {
+        const res = await opts.onCreate(naam);
+        if (res) {
+          let opt = Array.from(select.options).find(o => o.value === res.value);
+          if (!opt) { opt = new Option(res.label, res.value); select.add(opt); }
+          selectOption(res.value, res.label);
+        } else {
+          dropdown.style.display = 'none';
+        }
+      } catch (err) {
+        dropdown.innerHTML = `<div class="ss-no-results" style="color:var(--red);">Toevoegen mislukt: ${esc(err.message || err)}</div>`;
+      } finally {
+        bezig = false;
+      }
     }
 
     function selectOption(value, label) {
@@ -123,10 +154,11 @@
         focusedIdx = Math.max(focusedIdx - 1, 0);
         items.forEach((el, i) => el.classList.toggle('ss-focused', i === focusedIdx));
         items[focusedIdx]?.scrollIntoView({ block: 'nearest' });
-      } else if (e.key === 'Enter' && focusedIdx >= 0) {
+      } else if (e.key === 'Enter' && (focusedIdx >= 0 || items.length === 1)) {
         e.preventDefault();
-        const el = items[focusedIdx];
-        if (el) selectOption(el.dataset.value, el.textContent);
+        const el = items[Math.max(focusedIdx, 0)];
+        if (el?.dataset.create) maakNieuw(input.value.trim());
+        else if (el) selectOption(el.dataset.value, el.textContent);
       } else if (e.key === 'Escape') {
         dropdown.style.display = 'none';
       }
@@ -134,6 +166,7 @@
 
     input.addEventListener('blur', () => {
       setTimeout(() => {
+        if (bezig) return;
         dropdown.style.display = 'none';
         syncDisplay(); // reset als gebruiker niks koos
       }, 150);

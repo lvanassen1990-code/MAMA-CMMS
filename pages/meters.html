@@ -58,13 +58,13 @@
 
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-mark">
+    <a class="logo-mark" href="../landing/index.html" title="Naar de MAMA-website">
       <img src="../assets/logo-mark.svg" alt="MAMA" style="width:32px;height:32px;border-radius:8px;display:block;flex-shrink:0;" />
       <div>
         <div class="logo-name">MAMA</div>
         <div class="logo-sub">Maintenance Manager</div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="sidebar-section">Navigatie</div>
   <a href="../index.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
@@ -78,6 +78,7 @@
     <div class="nav-group-body">
       <a href="werkorders.html" class="nav-item nav-sub"><i class="ti ti-clipboard-list"></i> Werkorders</a>
       <a href="storingen.html" class="nav-item nav-sub"><i class="ti ti-alert-triangle"></i> Storingen</a>
+      <a href="veiligheidsmeldingen.html" class="nav-item nav-sub"><i class="ti ti-shield-exclamation"></i> Veiligheidsmeldingen</a>
       <a href="onderhoudsplannen.html" class="nav-item nav-sub"><i class="ti ti-clipboard-text"></i> Onderhoudsplannen</a>
       <a href="werkinstructies.html" class="nav-item nav-sub"><i class="ti ti-list-check"></i> Werkinstructies</a>
       <a href="meters.html" class="nav-item nav-sub active"><i class="ti ti-gauge"></i> Meters</a>
@@ -98,6 +99,8 @@
       <a href="locaties.html" class="nav-item nav-sub"><i class="ti ti-map-pin"></i> Locaties</a>
       <a href="medewerkers.html" class="nav-item nav-sub"><i class="ti ti-sitemap"></i> Organisatie</a>
       <a href="leveranciers.html" class="nav-item nav-sub"><i class="ti ti-truck"></i> Leveranciers</a>
+      <a href="magazijnlocaties.html" class="nav-item nav-sub"><i class="ti ti-building-warehouse"></i> Magazijnlocaties</a>
+      <a href="onderdeel-categorieen.html" class="nav-item nav-sub"><i class="ti ti-category"></i> Onderdeel-categorieën</a>
     </div>
   </div>
   <a href="instellingen.html" class="nav-item"><i class="ti ti-settings"></i> Instellingen</a>
@@ -332,6 +335,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/auth.js"></script>
+<script src="../assets/pm.js"></script>
 <script src="../assets/search-select.js"></script>
 <script>
   function toggleNavOnderhoud() {
@@ -346,8 +351,8 @@
   })();
 </script>
 <script>
-  const SUPABASE_URL = 'https://mtghxnllimxhlnjtshjq.supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10Z2h4bmxsaW14aGxuanRzaGpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkzNTYsImV4cCI6MjA5NDAwNTM1Nn0.YmBzRCMEmTbqFhRiHjdRpEJ0H-HxncJx-8_VNKhb_S8';
+  const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let allMeters = [], allAssets = [], allEenheden = [], drawerMeter = null, editingReadingId = null;
@@ -358,7 +363,7 @@
   });
 
   async function loadEenheden() {
-    const { data } = await sb.from('eenheden').select('naam').order('naam');
+    const { data } = await sb.from('eenheden').select('naam').neq('soort', 'voorraad').order('naam');
     allEenheden = (data || []).map(e => e.naam);
   }
 
@@ -381,62 +386,11 @@
   }
 
   async function checkMeterTriggers(meter, nieuweStand) {
-    const { data: plannen, error: qErr } = await sb.from('maintenance_plans')
-      .select('id, name, meter_naam, meter_drempel, meter_trigger_stand, asset_id')
-      .eq('asset_id', meter.asset_id)
-      .eq('meter_naam', meter.naam)
-      .neq('is_active', false)
-      .not('meter_drempel', 'is', null);
-
-    if (qErr) { alert('Trigger query fout: ' + qErr.message); return; }
-    if (!plannen?.length) return;
-
-    for (const plan of plannen || []) {
-      let stand = plan.meter_trigger_stand ?? 0;
-      const drempel = plan.meter_drempel;
-      if (nieuweStand >= stand + drempel) {
-        const eersteStand = stand + drempel;
-        while (nieuweStand >= stand + drempel) stand += drempel;
-        await maakPmWerkorder(plan, eersteStand);
-        await sb.from('maintenance_plans').update({ meter_trigger_stand: stand }).eq('id', plan.id);
-      }
-    }
-  }
-
-  async function maakPmWerkorder(plan, triggerStand) {
-    const { data: last } = await sb.from('werkorders')
-      .select('wo_number').order('wo_number', { ascending: false }).limit(1);
-    let nextSeq = 1;
-    if (last?.length) {
-      const m = last[0].wo_number.match(/WO-\d{4}-(\d+)/);
-      if (m) nextSeq = parseInt(m[1], 10) + 1;
-    }
-    const woNum = `WO-${new Date().getFullYear()}-${String(nextSeq).padStart(4, '0')}`;
-    const { data: wo, error } = await sb.from('werkorders').insert({
-      wo_number: woNum,
-      description: `${plan.name}`,
-      asset_id: plan.asset_id,
-      wo_type: 'Preventief',
-      priority: 'Normaal',
-      notes: `Automatisch gegenereerd: meter "${plan.meter_naam}" bereikte ${triggerStand}.`,
-      status: 'Open',
-      plan_id: plan.id,
-    }).select().single();
-    if (error) { alert('Fout bij aanmaken werkorder: ' + error.message); return; }
-    alert(`Werkorder ${woNum} aangemaakt via meter-trigger (${plan.meter_naam} bereikte ${triggerStand}).`);
-
-    const { data: taken } = await sb.from('maintenance_tasks')
-      .select('*').eq('plan_id', plan.id).order('order_nr');
-    if (taken?.length && wo) {
-      await sb.from('werkorder_taken').insert(
-        taken.map(t => ({
-          wo_id: wo.id,
-          order_nr: t.order_nr,
-          omschrijving: t.description,
-          meter_naam: t.meter_naam || null,
-          voltooid: false,
-        }))
-      );
+    try {
+      const wos = await pmCheckMeterTriggers(meter.asset_id, meter.naam, nieuweStand);
+      if (wos.length) alert(`Werkorder${wos.length > 1 ? 's' : ''} ${wos.map(w => w.wo_number).join(', ')} aangemaakt via meter-trigger (${meter.naam}).`);
+    } catch (e) {
+      alert('Meter-trigger fout: ' + (e.message || e));
     }
   }
 
@@ -455,8 +409,14 @@
     const stale = allMeters.filter(m => !m.laatste_afgelezen_op || new Date(m.laatste_afgelezen_op) < cutoff);
     document.getElementById('kpiTotaal').textContent = allMeters.length;
     document.getElementById('kpiStale').textContent = stale.length;
-    const { count } = await sb.from('maintenance_plans').select('id', { count: 'exact', head: true }).not('meter_id', 'is', null);
-    document.getElementById('kpiGekoppeld').textContent = count ?? 0;
+    // Meter telt als gekoppeld als een actieve plan-koppeling op dit asset deze meternaam gebruikt
+    const { data: links } = await sb.from('asset_maintenance_plans')
+      .select('asset_id, maintenance_plans!inner(meter_naam, is_active)')
+      .eq('actief', true)
+      .not('maintenance_plans.meter_naam', 'is', null);
+    const gekoppeld = allMeters.filter(m => (links || []).some(l =>
+      l.asset_id === m.asset_id && l.maintenance_plans.meter_naam === m.naam && l.maintenance_plans.is_active !== false));
+    document.getElementById('kpiGekoppeld').textContent = gekoppeld.length;
   }
 
   function vulFilterEenheid() {
@@ -599,8 +559,12 @@
   async function loadGekoppeldePlannen() {
     const pane = document.getElementById('tabPlannen');
     pane.innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0;">Laden...</div>';
-    const { data } = await sb.from('maintenance_plans').select('id, naam').eq('meter_id', drawerMeter.id);
-    const plannen = data || [];
+    const { data } = await sb.from('asset_maintenance_plans')
+      .select('maintenance_plans!inner(id, naam, meter_naam)')
+      .eq('asset_id', drawerMeter.asset_id)
+      .eq('actief', true)
+      .eq('maintenance_plans.meter_naam', drawerMeter.naam);
+    const plannen = (data || []).map(l => l.maintenance_plans);
     if (!plannen.length) {
       pane.innerHTML = '<div class="empty-msg"><i class="ti ti-clipboard-text"></i>Geen onderhoudsplannen gekoppeld.</div>';
       return;
