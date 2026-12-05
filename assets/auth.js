@@ -4,6 +4,16 @@
   const SUPABASE_URL = 'https://upsauvbgnvgapnjlosmg.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwc2F1dmJnbnZnYXBuamxvc21nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTY0MDAsImV4cCI6MjExMTk5MjQwMH0._8FEnSj0aMlUpdFBi1lSeRCjmempeVy6n-4pQTPMiPk';
   const loginUrl = new URL('../login.html', document.currentScript.src);
+
+  // Eén Supabase-client per pagina. Meerdere clients op dezelfde sessie kunnen elkaar
+  // blokkeren bij het verversen van het token, waarna queries eeuwig blijven hangen.
+  // Pagina-scripts roepen zelf supabase.createClient aan: die krijgen deze zelfde client.
+  const origCreate = supabase.createClient;
+  const clients = {};
+  supabase.createClient = function (url, key, opties) {
+    if (opties) return origCreate(url, key, opties);
+    return clients[url + key] || (clients[url + key] = origCreate(url, key));
+  };
   const auth = supabase.createClient(SUPABASE_URL, SUPABASE_KEY).auth;
 
   // Niets tonen tot de sessie bekend is (voorkomt een flits van lege data)

@@ -819,14 +819,29 @@
     const tbody = document.getElementById('woBody');
     tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--text-3);"><i class="ti ti-loader" style="animation:spin 1s linear infinite;"></i> Laden…</td></tr>`;
 
-    const [{ data: wos, error: woErr }, { data: assets }, { data: wis }] = await Promise.all([
-      sb.from('werkorders').select('*').order('created_at', { ascending: false }),
-      sb.from('assets').select('asset_id,name,category,location,photo_url'),
-      sb.from('werkinstructies').select('id,naam').eq('actief', true).order('naam'),
-    ]);
+    // Nooit eindeloos "Laden…": na 15 s of bij een fout een melding met opnieuw-proberen
+    const fout = msg => {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--red-text);">${msg}
+        <div style="margin-top:10px;"><button class="btn" onclick="loadData()"><i class="ti ti-refresh"></i> Opnieuw proberen</button></div></td></tr>`;
+    };
+    let resultaat;
+    try {
+      resultaat = await Promise.race([
+        Promise.all([
+          sb.from('werkorders').select('*').order('created_at', { ascending: false }),
+          sb.from('assets').select('asset_id,name,category,location,photo_url'),
+          sb.from('werkinstructies').select('id,naam').eq('actief', true).order('naam'),
+        ]),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000)),
+      ]);
+    } catch (e) {
+      fout(e.message === 'timeout' ? 'Laden duurt te lang — controleer je verbinding.' : `Fout bij laden: ${escHtml(e.message || e)}`);
+      return;
+    }
+    const [{ data: wos, error: woErr }, { data: assets }, { data: wis }] = resultaat;
 
     if (woErr) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--red-text);">Fout bij laden: ${woErr.message}</td></tr>`;
+      fout(`Fout bij laden: ${escHtml(woErr.message)}`);
       return;
     }
     allWerkorders = wos || [];
